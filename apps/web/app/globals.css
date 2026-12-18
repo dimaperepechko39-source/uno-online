@@ -2698,3 +2698,51 @@ button {
 .all-games-icon i:nth-child(2) { background: var(--blue); }
 .all-games-icon i:nth-child(3) { background: var(--green); }
 .all-games-icon i:nth-child(4) { background: var(--yellow); }
+
+/* Scroll-spy: the section being read is highlighted in the contents. */
+.doc-toc {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.doc-toc li {
+  position: relative;
+}
+
+.doc-toc a {
+  transition: color 0.2s;
+}
+
+.doc-toc li.active::marker {
+  color: var(--yellow, #f5c518);
+  font-weight: 800;
+}
+
+.doc-toc li.active a {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.doc-toc li.active::before {
+  content: '';
+  position: absolute;
+  left: -30px;
+  top: 2px;
+  bottom: 2px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--yellow, #f5c518);
+}
+
+.doc-toc-part {
+  margin: 14px 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.doc-toc > div:first-child .doc-toc-part {
+  margin-top: 0;
+}

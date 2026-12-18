@@ -6,6 +6,7 @@ import { getMessages, type Locale } from '@/lib/i18n';
 import { publicPage, type PageKey } from '@/lib/seo';
 import { pageSeo } from '@/lib/server/seo';
 import { getSession } from '@/lib/server/session';
+import { DocToc } from './DocToc';
 
 export interface Section {
   h: string;
@@ -147,17 +148,9 @@ function Sections({ layout, sections }: { layout: Layout; sections: readonly Sec
   return (
     <div className="doc">
       {sections.length > 3 && (
-        <nav className="doc-toc" aria-label="toc">
-          <ol>
-            {sections
-              .filter((s) => s.h)
-              .map((s, i) => (
-                <li key={s.h}>
-                  <a href={`#${slug(s.h, i)}`}>{s.h}</a>
-                </li>
-              ))}
-          </ol>
-        </nav>
+        <DocToc
+          items={sections.flatMap((s, i) => (s.h ? [{ id: slug(s.h, i), h: s.h, part: s.part }] : []))}
+        />
       )}
       <div className="doc-body">
         {sections.map((s, i) => (
