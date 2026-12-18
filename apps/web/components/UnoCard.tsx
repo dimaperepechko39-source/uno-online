@@ -10,7 +10,7 @@ export const COLOR_HEX: Record<Color, string> = {
 const FONT = "'Arial Black', 'Segoe UI Black', 'Helvetica Neue', Arial, sans-serif";
 
 /** Colour-blind marks: a shape for every colour. */
-function ColorMark({ color, x, y, size }: { color: Color; x: number; y: number; size: number }) {
+export function ColorMark({ color, x, y, size }: { color: Color; x: number; y: number; size: number }) {
   const r = size / 2;
   const common = { fill: '#fff', stroke: '#222', strokeWidth: 1.4 };
   switch (color) {

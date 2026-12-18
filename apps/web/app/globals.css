@@ -1756,3 +1756,413 @@ button {
   gap: 12px;
   align-items: center;
 }
+
+/* ---------- content pages (about, how to play, FAQ, rules, privacy…) ---------- */
+.content-page {
+  max-width: 980px;
+  margin: 0 auto;
+  --c: var(--red);
+}
+
+.c-red { --c: var(--red); }
+.c-blue { --c: var(--blue); }
+.c-green { --c: var(--green); }
+.c-yellow { --c: var(--yellow); }
+
+.page-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding: 36px 40px;
+  margin: 8px 0 32px;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--c) 55%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--bg-2), var(--panel));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.page-hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  line-height: 1.15;
+}
+
+.page-lead {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #d9ddf2;
+  max-width: 56ch;
+}
+
+.page-note {
+  display: inline-block;
+  margin: 14px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: rgba(242, 196, 24, 0.15);
+  color: var(--yellow);
+}
+
+.page-hero-cards {
+  position: relative;
+  width: 190px;
+  height: 130px;
+}
+
+.page-hero-cards .ph {
+  position: absolute;
+  top: 8px;
+  left: 60px;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+}
+
+.ph-1 { transform: translateX(-54px) rotate(-18deg); }
+.ph-2 { transform: translateX(-18px) rotate(-6deg); }
+.ph-3 { transform: translateX(18px) rotate(6deg); }
+.ph-4 { transform: translateX(54px) rotate(18deg); }
+
+.badge-dot {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  font-weight: 900;
+  font-size: 1.05rem;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent);
+}
+
+.c-yellow .badge-dot,
+.badge-dot.c-yellow {
+  color: #222;
+}
+
+/* About: colour cards */
+.info-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.info-card {
+  position: relative;
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--panel);
+  border-top: 5px solid var(--c);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.info-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+}
+
+.info-card h2 {
+  margin: 14px 0 8px;
+  font-size: 1.25rem;
+}
+
+.info-card p {
+  margin: 0 0 8px;
+  color: #d9ddf2;
+  line-height: 1.6;
+}
+
+/* How to play: numbered path */
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+}
+
+.steps::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 20px;
+  bottom: 20px;
+  width: 3px;
+  background: linear-gradient(var(--red), var(--blue), var(--green), var(--yellow));
+  border-radius: 3px;
+  opacity: 0.5;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.step > div {
+  flex: 1;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: var(--panel);
+  border-left: 4px solid var(--c);
+}
+
+.step h2 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.step p {
+  margin: 0 0 6px;
+  color: #d9ddf2;
+  line-height: 1.6;
+}
+
+.step-extra > div {
+  background: linear-gradient(135deg, var(--panel), color-mix(in srgb, var(--c) 25%, var(--panel)));
+}
+
+/* FAQ: accordion */
+.faq {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.faq-item {
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.faq-item[open] {
+  border-color: color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.faq-item summary h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.faq-item .badge-dot {
+  width: 30px;
+  height: 30px;
+}
+
+.faq-toggle {
+  width: 12px;
+  height: 12px;
+  border-right: 3px solid var(--muted);
+  border-bottom: 3px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+  margin-right: 6px;
+}
+
+.faq-item[open] .faq-toggle {
+  transform: rotate(-135deg);
+}
+
+.faq-answer {
+  padding: 0 22px 16px 64px;
+  color: #d9ddf2;
+  line-height: 1.6;
+}
+
+.faq-answer p {
+  margin: 0 0 8px;
+}
+
+/* Rules, privacy, terms: document with contents */
+.doc {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.doc:not(:has(.doc-toc)) {
+  grid-template-columns: 1fr;
+}
+
+.doc-toc {
+  position: sticky;
+  top: 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--panel);
+  font-size: 0.92rem;
+}
+
+.doc-toc ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.doc-toc li {
+  margin: 6px 0;
+}
+
+.doc-toc a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.doc-toc a:hover {
+  color: var(--text);
+}
+
+.doc-body section {
+  margin-bottom: 26px;
+  scroll-margin-top: 16px;
+}
+
+.doc-body h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  font-size: 1.3rem;
+}
+
+.doc-body h2 .badge-dot {
+  width: 28px;
+  height: 28px;
+  box-shadow: none;
+}
+
+.doc-body p {
+  line-height: 1.7;
+  color: #d9ddf2;
+  margin: 0 0 10px;
+}
+
+/* Contacts */
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 18px;
+}
+
+.contact-box {
+  padding: 28px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(135deg, var(--red), #a51d24);
+}
+
+.contact-box h2 {
+  margin: 10px 0 8px;
+}
+
+.contact-icon {
+  display: inline-flex;
+  width: 64px;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 2rem;
+}
+
+.contact-mail {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #fff;
+  word-break: break-all;
+}
+
+.contact-box .muted {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Call to action and related pages */
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 40px 0 20px;
+  padding: 26px 30px;
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, rgba(215, 38, 46, 0.25), rgba(31, 98, 181, 0.25)),
+    var(--panel);
+}
+
+.cta h2 {
+  margin: 0 0 4px;
+}
+
+.cta p {
+  margin: 0;
+  color: #d9ddf2;
+}
+
+.cta-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  margin: 12px 0 8px;
+}
+
+.related a {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .page-hero {
+    grid-template-columns: 1fr;
+    padding: 26px 22px;
+  }
+  .page-hero-cards {
+    display: none;
+  }
+  .doc,
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+  .doc-toc {
+    position: static;
+  }
+  .faq-answer {
+    padding-left: 22px;
+  }
+}

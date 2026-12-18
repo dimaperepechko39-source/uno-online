@@ -457,6 +457,15 @@ const en: typeof uk = {
     logs: { when: 'When', who: 'Who', action: 'Action', target: 'Target', details: 'Details', none: 'No entries yet.' },
   },
   pages: {
+    toc: 'Contents',
+    cta: {
+      title: 'Ready to play?',
+      text: 'Create a room in a minute and send your friends the code.',
+      register: 'Sign up',
+      demo: 'Try the demo',
+      play: 'Go to my rooms',
+    },
+    more: 'More',
     descriptions: {
       rules: 'The full classic UNO rules: the deck, action cards, challenging a Wild Draw Four, the UNO penalty and scoring.',
       cards: 'All 108 UNO cards: numbers, Skip, Reverse, Draw Two, Wild and Wild Draw Four.',

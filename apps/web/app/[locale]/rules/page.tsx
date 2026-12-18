@@ -31,7 +31,8 @@ export default async function RulesPage({ params }: { params: Promise<{ locale: 
       locale={locale}
       title={m.rules.title}
       sections={custom ? parseCustomRules(custom) : m.rules.sections}
-      note={custom ? undefined : m.rules.draft}
+      lead={m.pages.descriptions.rules}
+      layout="doc"
     />
   );
 }
