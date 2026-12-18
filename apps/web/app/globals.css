@@ -1537,6 +1537,19 @@ button {
   padding: 20px;
 }
 
+.overlay-fit {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.overlay-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 960px;
+  transform-origin: 0 0;
+}
+
 .overlay-splash {
   min-height: 100vh;
   display: grid;

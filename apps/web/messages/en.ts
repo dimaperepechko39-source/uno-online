@@ -231,7 +231,7 @@ const en: typeof uk = {
     sound: 'Game sounds',
     notifications: 'Notifications',
     streamerMode: 'Streamer mode',
-    streamerModeHint: 'Your cards are shown face down in the game. Hover or press a card to peek.',
+    streamerModeHint: 'Your cards are shown face down in the game; hover or press a card to peek. Only needed if OBS captures your browser window. If you use the OBS link (below), turn this off: your cards are never shown there anyway.',
     save: 'Save',
     saved: 'Saved.',
     errors: {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameEvent } from '@uno/engine';
 import { overlaySocket } from '@/lib/realtime/client';
 import type { GameSnapshot } from '@/lib/realtime/protocol';
@@ -62,16 +62,54 @@ export function OverlayClient({ token, locale, m }: { token: string; locale: Loc
 
   if (denied || !game || !table) return <OverlaySplash m={m} denied={denied} />;
   return (
-    <GameTable
-      m={m}
-      meId={game.view.viewerId}
-      table={table}
-      log={events.log}
-      playedBy={events.playedBy}
-      dealing={dealing}
-      timeLeft={timeLeft}
-      overlay
-    />
+    <FitToScreen>
+      <GameTable
+        m={m}
+        meId={game.view.viewerId}
+        table={table}
+        log={events.log}
+        playedBy={events.playedBy}
+        dealing={dealing}
+        timeLeft={timeLeft}
+        overlay
+      />
+    </FitToScreen>
+  );
+}
+
+/** Scales the table to fill the OBS browser source, whatever its size. */
+function FitToScreen({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, x: 0, y: 0 });
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (!w || !h) return;
+      const scale = Math.min(window.innerWidth / w, window.innerHeight / h);
+      setFit({ scale, x: (window.innerWidth - w * scale) / 2, y: (window.innerHeight - h * scale) / 2 });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  return (
+    <div className="overlay-fit">
+      <div
+        ref={inner}
+        className="overlay-stage"
+        style={{ transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.scale})` }}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 
