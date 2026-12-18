@@ -185,6 +185,7 @@ export async function attachRealtime(httpServer: HttpServer) {
     const userId = (socket.data as { userId: string }).userId;
     socket.join(overlayChannel(userId));
     socket.emit('overlay:state', manager.overlayStateFor(userId));
+    socket.emit('overlay:room', manager.overlayRoomFor(userId));
   });
 
   await getGameSettings();

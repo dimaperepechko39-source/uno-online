@@ -1552,6 +1552,7 @@ button {
 
 .overlay-splash {
   min-height: 100vh;
+  min-height: calc(100vh / var(--z, 1));
   display: grid;
   place-items: center;
   padding: 24px;
@@ -1598,6 +1599,60 @@ button {
   font-size: 3.2rem;
   justify-content: center;
 }
+.overlay-splash-box.overlay-lobby {
+  padding-top: 176px;
+}
+.overlay-room-name {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #d8dcf5;
+}
+.overlay-room-label {
+  margin: 14px 0 0;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #aab3dd;
+}
+.overlay-room-code {
+  margin: 4px 0 10px;
+  font-family: 'Arial Black', 'Segoe UI Black', Arial, sans-serif;
+  font-size: 4.6rem;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: var(--yellow);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+.overlay-room-count {
+  margin: 18px 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.overlay-room-players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 640px;
+}
+.overlay-room-players li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  font-size: 1rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.overlay-room-players li.ready {
+  border-color: rgba(58, 154, 63, 0.7);
+}
+
 .overlay-splash-text {
   margin: 18px 0 4px;
   font-size: 1.6rem;

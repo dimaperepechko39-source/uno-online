@@ -96,5 +96,7 @@ export interface OverlayToServer {}
 
 export interface ServerToOverlay {
   'overlay:state': (game: GameSnapshot | null) => void;
+  /** The room the streamer sits in (lobby with its code), or null. */
+  'overlay:room': (room: RoomSnapshot | null) => void;
   'game:events': (events: GameEvent[]) => void;
 }

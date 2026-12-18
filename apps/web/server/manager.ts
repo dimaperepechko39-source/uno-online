@@ -234,7 +234,20 @@ export class RoomManager {
   }
 
   private emitRoom(room: Room) {
-    this.io.to(roomChannel(room.code)).emit('room:state', this.snapshot(room));
+    const snap = this.snapshot(room);
+    this.io.to(roomChannel(room.code)).emit('room:state', snap);
+    // Streamers' OBS overlays show the lobby with the room code.
+    for (const id of room.members.keys()) this.overlay.to(overlayChannel(id)).emit('overlay:room', snap);
+  }
+
+  /** The room an overlay that just connected should show (waiting rooms first). */
+  overlayRoomFor(userId: string): RoomSnapshot | null {
+    let best: Room | null = null;
+    for (const room of this.rooms.values()) {
+      if (!room.members.has(userId)) continue;
+      if (!best || room.status === 'playing') best = room;
+    }
+    return best ? this.snapshot(best) : null;
   }
 
   /** Every player gets their own view; their OBS overlay gets it without the hand. */
@@ -364,6 +377,7 @@ export class RoomManager {
 
   private async removeMember(room: Room, userId: string) {
     room.members.delete(userId);
+    this.overlay.to(overlayChannel(userId)).emit('overlay:room', null);
     await db.delete(schema.roomPlayers).where(and(eq(schema.roomPlayers.roomId, room.id), eq(schema.roomPlayers.userId, userId)));
     if (room.members.size === 0) {
       // Nobody left: close the room.
@@ -572,6 +586,7 @@ export class RoomManager {
     if (!room) return false;
     if (room.status === 'playing') await this.adminEndGame(code);
     this.rooms.delete(room.code);
+    for (const id of room.members.keys()) this.overlay.to(overlayChannel(id)).emit('overlay:room', null);
     await db.update(schema.rooms).set({ status: 'closed', updatedAt: new Date() }).where(eq(schema.rooms.id, room.id));
     await db.delete(schema.roomPlayers).where(eq(schema.roomPlayers.roomId, room.id));
     this.io.to(roomChannel(room.code)).emit('room:kicked');
