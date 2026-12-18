@@ -1,5 +1,5 @@
 import { OverlayClient } from '@/components/room/OverlayClient';
-import { isLocale } from '@/lib/i18n';
+import { getMessages, isLocale } from '@/lib/i18n';
 
 export default async function OverlayPage({
   params,
@@ -10,5 +10,6 @@ export default async function OverlayPage({
 }) {
   const { token } = await params;
   const { lang } = await searchParams;
-  return <OverlayClient token={token} locale={lang && isLocale(lang) ? lang : 'uk'} />;
+  const locale = lang && isLocale(lang) ? lang : 'uk';
+  return <OverlayClient token={token} locale={locale} m={getMessages(locale)} />;
 }

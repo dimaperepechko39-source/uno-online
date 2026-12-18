@@ -11,7 +11,7 @@ import {
   type GameState,
 } from '@uno/engine';
 import type { ClientAction } from '@/lib/realtime/protocol';
-import { format, getMessages, type Locale, type Messages } from '@/lib/i18n';
+import { format, type Locale, type Messages } from '@/lib/i18n';
 import { GameTable, useDealing, useEventLog, type TableState } from './game/GameTable';
 
 const HUMAN = 'you';
@@ -52,8 +52,7 @@ function toTable(g: GameState, m: Messages): TableState {
 }
 
 /** Practice game against bots; everything runs in the browser. */
-export function DemoGame({ locale, streamerMode = false }: { locale: Locale; streamerMode?: boolean }) {
-  const m = getMessages(locale);
+export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; m: Messages; streamerMode?: boolean }) {
   const [playerCount, setPlayerCount] = useState(4);
   const [game, setGame] = useState<GameState | null>(null);
   const [gameNo, setGameNo] = useState(0);

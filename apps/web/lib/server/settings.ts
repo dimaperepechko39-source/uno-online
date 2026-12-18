@@ -79,6 +79,14 @@ export interface SystemSettings {
   emailSignupEnabled: boolean;
   googleEnabled: boolean;
   twitchEnabled: boolean;
+  /** Shown on the Contacts page. */
+  contactEmail: string;
+  /** Google Analytics 4 measurement ID (G-XXXX). */
+  ga4Id: string;
+  /** Google Tag Manager container ID (GTM-XXXX), optional. */
+  gtmId: string;
+  /** Google Search Console verification code (content of the meta tag). */
+  gscVerification: string;
 }
 
 export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
@@ -94,6 +102,10 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   emailSignupEnabled: true,
   googleEnabled: true,
   twitchEnabled: true,
+  contactEmail: '',
+  ga4Id: '',
+  gtmId: '',
+  gscVerification: '',
 };
 
 /** Secret settings: never sent to the browser, stored encrypted. Empty = use the environment variable. */
@@ -161,6 +173,8 @@ function decrypt(value: string): string {
 // ---------- cache & storage ----------
 
 interface Cache {
+  seo?: SeoSettings;
+  translations?: Translations;
   game?: GameSettings;
   system?: SystemSettings;
   secrets?: SecretSettings;
@@ -217,7 +231,7 @@ export async function saveGameSettings(next: GameSettings): Promise<GameSettings
 export async function getSystemSettings(): Promise<SystemSettings> {
   if (!cache.system) {
     const all = await readAll(schema.systemSettings);
-    const own = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('secret:')));
+    const own = Object.fromEntries(Object.entries(all).filter(([k]) => k in DEFAULT_SYSTEM_SETTINGS));
     cache.system = { ...DEFAULT_SYSTEM_SETTINGS, ...own } as SystemSettings;
   }
   return cache.system;
@@ -264,4 +278,72 @@ export async function saveSecrets(changes: Partial<SecretSettings>): Promise<str
 export function maskSecret(value: string): string {
   if (!value) return '';
   return value.length <= 6 ? '••••' : `••••${value.slice(-4)}`;
+}
+
+// ---------- SEO ----------
+
+export interface SeoEntry {
+  title: string;
+  description: string;
+  h1: string;
+  canonical: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
+  /** 'index' | 'noindex' | '' (= page default). */
+  robots: '' | 'index' | 'noindex';
+  /** 'yes' | 'no' | '' (= page default). */
+  sitemap: '' | 'yes' | 'no';
+  /** Extra text shown at the bottom of the page. */
+  text: string;
+}
+
+/** page key -> locale -> fields set in the admin panel (missing = built-in default). */
+export type SeoSettings = Record<string, Record<string, Partial<SeoEntry>>>;
+
+const SEO_KEY = 'seo:pages';
+
+export async function getSeoSettings(): Promise<SeoSettings> {
+  if (!cache.seo) {
+    await dbReady();
+    const [row] = await db.select().from(schema.systemSettings).where(eq(schema.systemSettings.key, SEO_KEY));
+    cache.seo = (row?.value as SeoSettings | undefined) ?? {};
+  }
+  return cache.seo;
+}
+
+export async function saveSeoSettings(next: SeoSettings): Promise<void> {
+  await writeAll(schema.systemSettings, { [SEO_KEY]: next });
+  cache.seo = next;
+  cache.version++;
+}
+
+// ---------- translations ----------
+
+/** locale -> "dot.path" -> text, overriding the built-in messages. */
+export type Translations = Record<string, Record<string, string>>;
+
+const TRANSLATIONS_KEY = 'translations';
+
+/** Loads translation overrides into memory (getMessages reads them synchronously). */
+export async function loadTranslations(): Promise<Translations> {
+  if (!cache.translations) {
+    await dbReady();
+    const [row] = await db.select().from(schema.systemSettings).where(eq(schema.systemSettings.key, TRANSLATIONS_KEY));
+    cache.translations = (row?.value as Translations | undefined) ?? {};
+    publishTranslations(cache.translations);
+  }
+  return cache.translations;
+}
+
+export async function saveTranslations(next: Translations): Promise<void> {
+  await writeAll(schema.systemSettings, { [TRANSLATIONS_KEY]: next });
+  cache.translations = next;
+  cache.version++;
+  publishTranslations(next);
+}
+
+function publishTranslations(t: Translations) {
+  const holder = globalThis as unknown as { unoTranslations?: { data: Translations; version: number } };
+  holder.unoTranslations = { data: t, version: (holder.unoTranslations?.version ?? 0) + 1 };
 }

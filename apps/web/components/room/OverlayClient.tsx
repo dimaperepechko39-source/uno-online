@@ -4,12 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameEvent } from '@uno/engine';
 import { overlaySocket } from '@/lib/realtime/client';
 import type { GameSnapshot } from '@/lib/realtime/protocol';
-import { getMessages, type Locale } from '@/lib/i18n';
+import type { Locale, Messages } from '@/lib/i18n';
 import { GameTable, useCountdown, useDealing, useEventLog, type TableState } from '../game/GameTable';
 
 /** What OBS shows: the streamer's table without their cards. */
-export function OverlayClient({ token, locale }: { token: string; locale: Locale }) {
-  const m = getMessages(locale);
+export function OverlayClient({ token, locale, m }: { token: string; locale: Locale; m: Messages }) {
   const [game, setGame] = useState<GameSnapshot | null>(null);
   const [offset, setOffset] = useState(0);
   const [denied, setDenied] = useState(false);

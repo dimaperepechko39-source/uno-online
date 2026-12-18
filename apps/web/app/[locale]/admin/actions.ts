@@ -8,8 +8,15 @@ import { audit, getStaff, ROLES, type Role, type Staff } from '@/lib/server/admi
 import { db, schema } from '@/lib/server/db';
 import { dataPath } from '@/lib/server/env';
 import { roomManager } from '@/lib/server/rooms';
+import { flattenMessages, getBuiltInMessages, isLocale, LOCALES } from '@/lib/i18n';
+import { PUBLIC_PAGES } from '@/lib/seo';
 import {
   getGameSettings,
+  getSeoSettings,
+  loadTranslations,
+  saveSeoSettings,
+  saveTranslations,
+  type SeoEntry,
   getSystemSettings,
   saveGameSettings,
   saveSecrets,
@@ -209,4 +216,85 @@ export async function removeBranding(kind: 'logo' | 'favicon'): Promise<void> {
   await saveSystemSettings({ ...before, [key]: null });
   await audit(staff, `settings.${kind}.remove`);
   done();
+}
+
+// ---------- SEO & analytics ----------
+
+const SEO_TEXT_FIELDS = ['title', 'description', 'h1', 'canonical', 'ogTitle', 'ogDescription', 'ogImage', 'text'] as const;
+
+export async function saveSeoAction(pageKey: string, locale: string, _prev: AdminResult, form: FormData): Promise<AdminResult> {
+  const staff = await staffOrThrow(true);
+  if (!PUBLIC_PAGES.some((p) => p.key === pageKey) || !isLocale(locale)) return { ok: false, error: 'page' };
+  const entry: Partial<SeoEntry> = {};
+  for (const k of SEO_TEXT_FIELDS) {
+    const v = String(form.get(k) ?? '').trim().slice(0, k === 'text' ? 20000 : 500);
+    if (v) entry[k] = v;
+  }
+  const canonical = entry.canonical;
+  if (canonical && !/^(https?:\/\/|\/)/.test(canonical)) return { ok: false, error: 'canonical' };
+  const robots = String(form.get('robots') ?? '');
+  if (robots === 'index' || robots === 'noindex') entry.robots = robots;
+  const sitemap = String(form.get('sitemap') ?? '');
+  if (sitemap === 'yes' || sitemap === 'no') entry.sitemap = sitemap;
+  const all = structuredClone(await getSeoSettings());
+  all[pageKey] = { ...all[pageKey], [locale]: entry };
+  await saveSeoSettings(all);
+  await audit(staff, 'settings.seo', { type: 'page', id: `${locale}:${pageKey}` }, { fields: Object.keys(entry) });
+  done();
+  return { ok: true };
+}
+
+export async function saveAnalyticsAction(_prev: AdminResult, form: FormData): Promise<AdminResult> {
+  const staff = await staffOrThrow(true);
+  const before = await getSystemSettings();
+  const clean = (k: string, re: RegExp) => {
+    const v = String(form.get(k) ?? '').trim();
+    return v === '' || re.test(v) ? v : null;
+  };
+  const ga4Id = clean('ga4Id', /^G-[A-Z0-9]{4,20}$/i);
+  const gtmId = clean('gtmId', /^GTM-[A-Z0-9]{4,20}$/i);
+  const gscVerification = clean('gscVerification', /^[\w-]{10,100}$/);
+  const contactEmail = clean('contactEmail', /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+  if (ga4Id === null || gtmId === null || gscVerification === null || contactEmail === null) return { ok: false, error: 'format' };
+  const next = { ...before, ga4Id: ga4Id.toUpperCase(), gtmId: gtmId.toUpperCase(), gscVerification, contactEmail };
+  await saveSystemSettings(next);
+  const changed = (['ga4Id', 'gtmId', 'gscVerification', 'contactEmail'] as const).filter((k) => next[k] !== before[k]);
+  await audit(staff, 'settings.analytics', undefined, { changed });
+  done();
+  return { ok: true };
+}
+
+// ---------- translations ----------
+
+export async function saveTranslationsAction(_prev: AdminResult, form: FormData): Promise<AdminResult> {
+  const staff = await staffOrThrow(true);
+  let paths: string[];
+  try {
+    paths = JSON.parse(String(form.get('paths') ?? '[]'));
+  } catch {
+    return { ok: false, error: 'paths' };
+  }
+  const current = structuredClone(await loadTranslations());
+  const changed: string[] = [];
+  for (const locale of LOCALES) {
+    const builtIn = flattenMessages(getBuiltInMessages(locale));
+    const own = { ...current[locale] };
+    for (const path of paths) {
+      if (!(path in builtIn)) continue;
+      const raw = form.get(`${locale}:${path}`);
+      if (raw === null) continue;
+      const text = String(raw).replace(/\r\n/g, '\n').slice(0, 20000);
+      const before = own[path];
+      if (text.trim() === '' || text === builtIn[path]) delete own[path];
+      else own[path] = text;
+      if (own[path] !== before) changed.push(`${locale}:${path}`);
+    }
+    current[locale] = own;
+  }
+  if (changed.length) {
+    await saveTranslations(current);
+    await audit(staff, 'settings.translations', undefined, { changed: changed.slice(0, 50), count: changed.length });
+  }
+  done();
+  return { ok: true };
 }

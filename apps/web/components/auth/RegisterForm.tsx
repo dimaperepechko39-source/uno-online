@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/components/Analytics';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { authClient } from '@/lib/auth-client';
@@ -47,6 +48,7 @@ export function RegisterForm({
     });
     setBusy(false);
     if (err) return setError(authErrorText(err, t.errors));
+    track('sign_up', { method: 'email' });
     setSentTo(email);
   };
 

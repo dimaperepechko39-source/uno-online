@@ -285,7 +285,7 @@ const en: typeof uk = {
   },
   admin: {
     title: 'Admin panel',
-    nav: { dashboard: 'Dashboard', users: 'Users', games: 'Games', settings: 'Game settings', system: 'System settings', logs: 'Audit log' },
+    nav: { dashboard: 'Dashboard', users: 'Users', games: 'Games', settings: 'Game settings', system: 'System settings', logs: 'Audit log', seo: 'SEO', translations: 'Translations' },
     roles: { user: 'Player', moderator: 'Moderator', admin: 'Administrator' },
     dash: {
       users: 'Total users',
@@ -401,7 +401,243 @@ const en: typeof uk = {
       callback: 'Redirect URI',
       saveSecrets: 'Save keys',
     },
+    seo: {
+      page: 'Page',
+      language: 'Language',
+      pages: {
+        home: 'Home',
+        about: 'About',
+        rules: 'Rules',
+        howToPlay: 'How to play with friends',
+        faq: 'FAQ',
+        cards: 'Cards',
+        contacts: 'Contacts',
+        privacy: 'Privacy policy',
+        terms: 'Terms of use',
+        register: 'Sign up',
+        demo: 'Demo game',
+      },
+      hint: 'An empty field means the default value (shown in grey). Each language has its own settings.',
+      title: 'SEO Title',
+      description: 'Meta Description',
+      h1: 'H1 heading',
+      canonical: 'Canonical URL (empty = page address)',
+      ogTitle: 'Open Graph Title',
+      ogDescription: 'Open Graph Description',
+      ogImage: 'Open Graph Image (URL or path, 1200×630)',
+      robots: 'Indexing',
+      sitemap: 'In sitemap.xml',
+      byDefault: 'Default',
+      index: 'index',
+      noindex: 'noindex',
+      yes: 'Yes',
+      no: 'No',
+      text: 'SEO text at the bottom of the page (a blank line separates paragraphs)',
+      open: 'Open page',
+      links: 'Sitemap: {sitemap} · robots.txt: {robots}',
+      analytics: 'Analytics and indexing',
+      ga4Id: 'Google Analytics 4: Measurement ID (G-…)',
+      gtmId: 'Google Tag Manager: Container ID (GTM-…), optional',
+      gscVerification: 'Google Search Console: verification code (the content value of the meta tag)',
+      contactEmail: 'Email for the Contacts page',
+      analyticsHint: 'Analytics only starts after the visitor agrees in the cookie banner. Conversion events: sign_up and create_room.',
+    },
+    translations: {
+      section: 'Section',
+      all: 'All sections',
+      search: 'Search by text or key',
+      key: 'Key',
+      hint: 'Changed texts are marked. Clear a field to restore the default text. Keep fragments in curly braces such as {name} as they are: values are inserted there.',
+      changed: 'changed',
+      default: 'Default',
+      tooMany: 'Showing the first {n}. Narrow the search or pick a section.',
+      none: 'Nothing found.',
+      save: 'Save translations',
+    },
     logs: { when: 'When', who: 'Who', action: 'Action', target: 'Target', details: 'Details', none: 'No entries yet.' },
+  },
+  pages: {
+    descriptions: {
+      rules: 'The full classic UNO rules: the deck, action cards, challenging a Wild Draw Four, the UNO penalty and scoring.',
+      cards: 'All 108 UNO cards: numbers, Skip, Reverse, Draw Two, Wild and Wild Draw Four.',
+      register: 'Create a free UNO Online account with email, Google or Twitch and play with friends.',
+      demo: 'A UNO demo against bots right in your browser, no sign-up needed.',
+    },
+    draft: 'Draft text. It needs proofreading before launch.',
+    about: {
+      title: 'About UNO Online',
+      description: 'UNO Online is a free browser version of the classic card game for 2–10 players. No download, on desktop and mobile.',
+      sections: [
+        {
+          h: 'What it is',
+          p: [
+            'UNO Online is a browser version of the classic card game that you can play with friends on any device. Nothing to install: sign up, create a room and send your friends the code.',
+          ],
+        },
+        {
+          h: 'Classic rules',
+          p: [
+            'The game follows the official classic rules: 108 cards, 7 cards each at the start, a Wild Draw Four can be challenged, and forgetting to call UNO costs two penalty cards. The full description is on the rules page.',
+          ],
+        },
+        {
+          h: 'Fair play',
+          p: [
+            'All game logic runs on the server. Each player’s browser only receives their own cards and the number of cards the others hold, so nobody can peek at your hand.',
+          ],
+        },
+        {
+          h: 'For streamers',
+          p: ['Streamer mode hides your cards on screen, and a separate OBS link shows the table without your hand.'],
+        },
+        {
+          h: 'Unofficial project',
+          p: ['This is a non-commercial fan project. It is not affiliated with the owners of the UNO trademark.'],
+        },
+      ],
+    },
+    howToPlay: {
+      title: 'How to play UNO online with friends',
+      description: 'Step by step: sign up, create a room, invite friends with a code and start a game of UNO Online.',
+      sections: [
+        { h: '1. Sign up', p: ['Create an account with email, Google or Twitch. Other players will see your nickname.'] },
+        {
+          h: '2. Create a room',
+          p: [
+            'On the home page, enter a room name, the maximum number of players (2 to 10) and the type: a public room is listed for everyone, a private room is reachable only with its code.',
+          ],
+        },
+        { h: '3. Invite friends', p: ['Send your friends the room code or link. They enter the code on the home page and land in the lobby.'] },
+        { h: '4. Start the game', p: ['When everyone has pressed “Ready”, the room owner starts the game. Cards are dealt automatically.'] },
+        {
+          h: '5. Play',
+          p: [
+            'Play a card with the same colour, number or symbol as the top card of the discard pile. If you have none, draw from the deck. When you have one card left, don’t forget to press “UNO”.',
+            'If your connection drops, just open the room page again: the game continues where it left off.',
+          ],
+        },
+        { h: 'No friends around?', p: ['Try the demo against bots. It works without signing up, right in your browser.'] },
+      ],
+    },
+    faq: {
+      title: 'Frequently asked questions',
+      description: 'Answers to common questions about UNO Online: sign-up, rooms, rules, streamer mode, data safety.',
+      sections: [
+        { h: 'Is the game free?', p: ['Yes, playing is free.'] },
+        { h: 'Do I need to install anything?', p: ['No. The game runs in the browser on desktop, tablet and phone.'] },
+        { h: 'How many players can a room have?', p: ['From 2 to 10, as in the classic rules.'] },
+        { h: 'Can I play without an account?', p: ['Online games with friends need an account. The demo against bots works without one.'] },
+        {
+          h: 'What if my internet drops?',
+          p: [
+            'The game is saved on the server. Come back to the room page and continue where you left off. While you are away, the turn timer skips your turns and you draw a card.',
+          ],
+        },
+        { h: 'Can I stack +2 on +2?', p: ['No, the classic rules don’t allow stacking +2 or +4.'] },
+        {
+          h: 'How do I hide my cards on stream?',
+          p: [
+            'Turn on streamer mode in your profile: your cards are hidden on screen and you can peek by holding your hand. For OBS there is a separate link that shows the table without your cards.',
+          ],
+        },
+        { h: 'How do I delete my account?', p: ['Write to us via the contacts page. We will erase your personal data; match history stays anonymous.'] },
+      ],
+    },
+    contacts: {
+      title: 'Contacts',
+      description: 'How to reach the UNO Online team: questions, suggestions, bug reports.',
+      sections: [
+        {
+          h: 'Get in touch',
+          p: ['For questions, suggestions or bug reports, email us at the address below. We answer in Ukrainian and English.'],
+        },
+      ],
+      email: 'Email',
+      noEmail: 'A contact address will be added soon.',
+    },
+    privacy: {
+      title: 'Privacy policy',
+      description: 'What data UNO Online collects, why, how long it is kept and how to delete it.',
+      sections: [
+        { h: 'Who we are', p: ['UNO Online (“we”) is a non-commercial fan project. The site owner’s contacts are on the Contacts page.'] },
+        {
+          h: 'What we collect',
+          p: [
+            'Account data: email, nickname, avatar (if you uploaded one), a password hash (we never store the password itself).',
+            'If you sign in with Google or Twitch, we receive your ID in that service, name, email and avatar.',
+            'Technical data: IP address and browser type for each sign-in, to protect your account.',
+            'Game data: rooms, matches, moves and results, to show statistics and history.',
+          ],
+        },
+        {
+          h: 'Why',
+          p: [
+            'So you can sign in, play and see your statistics, to protect the site from abuse, and to send service emails (email confirmation, password reset). We don’t send marketing emails and don’t sell data.',
+          ],
+        },
+        {
+          h: 'Cookies and analytics',
+          p: [
+            'We use essential cookies to keep you signed in. Analytics cookies (Google Analytics) are only turned on after you agree in the banner on the site. You can withdraw consent by clearing the site’s data in your browser.',
+          ],
+        },
+        {
+          h: 'Who else has access',
+          p: [
+            'The hosting provider that runs the site, the email service for service emails, Google and Twitch (if you sign in with them) and Google Analytics (if you agreed). Other players only see your nickname, avatar and game statistics.',
+          ],
+        },
+        { h: 'How long we keep it', p: ['As long as your account exists. After deletion, personal data is erased and match records stay anonymous.'] },
+        {
+          h: 'Your rights',
+          p: ['You can change your nickname and avatar in your profile, and ask for a copy of your data or account deletion via the Contacts page.'],
+        },
+      ],
+    },
+    terms: {
+      title: 'Terms of use',
+      description: 'Rules for using UNO Online: account, behaviour in game, bans, liability.',
+      sections: [
+        { h: 'General', p: ['By using the site you agree to these terms. If you don’t agree, please don’t use the site.'] },
+        {
+          h: 'Account',
+          p: ['One account per person. You are responsible for keeping your password safe. Nicknames must not be offensive or impersonate someone else.'],
+        },
+        {
+          h: 'Behaviour',
+          p: [
+            'Cheating, exploiting bugs, using bots or scripts, insulting other players or disrupting their games is not allowed. Accounts that break these rules may be banned.',
+          ],
+        },
+        {
+          h: 'Service “as is”',
+          p: [
+            'The site is provided free of charge and “as is”. We try to keep it running smoothly but can’t guarantee it will be free of interruptions or bugs. Games may be interrupted by maintenance.',
+          ],
+        },
+        { h: 'Trademarks', p: ['UNO is a trademark of its owner. This site is an unofficial fan project and is not affiliated with the trademark owner.'] },
+        { h: 'Changes', p: ['We may update these terms. The date of the last change is shown on this page.'] },
+      ],
+    },
+  },
+  footerLinks: {
+    about: 'About',
+    howToPlay: 'How to play with friends',
+    faq: 'FAQ',
+    contacts: 'Contacts',
+    privacy: 'Privacy',
+    terms: 'Terms',
+  },
+  notFound: {
+    title: 'Page not found',
+    text: 'It may have been removed, or the address has a typo.',
+    home: 'Go home',
+  },
+  consent: {
+    text: 'We use Google Analytics cookies to understand how people use the site. Essential sign-in cookies always work.',
+    accept: 'Allow',
+    decline: 'Decline',
+    more: 'Learn more',
   },
   maintenance: {
     title: 'Maintenance',

@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/components/Analytics';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { getSocket } from '@/lib/realtime/client';
@@ -38,6 +39,7 @@ export function CreateRoomForm({ locale, m, nickname, limits }: { locale: Locale
           setBusy(false);
           return setError(roomErrorText(res.error, m));
         }
+        track('create_room', { visibility: form.get('visibility') === 'public' ? 'public' : 'private' });
         router.push(`/${locale}/room/${res.code}`);
       },
     );
