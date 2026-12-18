@@ -38,10 +38,8 @@ test('ban signs the player out and blocks sign-in', async ({ browser }) => {
 
   await player.goto('/uk/profile');
   await expect(player).toHaveURL(/\/uk\/login/);
-  await player.fill('input[name=email]', u.email);
-  await player.fill('input[name=password]', PASSWORD);
-  await player.click('button.btn-primary');
-  await expect(player.locator('.form-error')).toBeVisible();
+  const again = await player.request.post('/api/auth/sign-in/email', { data: { email: u.email, password: PASSWORD } });
+  expect(again.ok()).toBe(false);
 });
 
 test('SEO settings and translations change the site', async ({ browser, request }) => {

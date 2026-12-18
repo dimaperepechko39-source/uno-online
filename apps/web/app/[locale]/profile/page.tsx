@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { Avatar } from '@/components/Avatar';
 import { OverlayLink } from '@/components/OverlayLink';
 import { ProfileForms } from '@/components/ProfileForms';
-import { SignInMethods } from '@/components/SignInMethods';
+import { SsoAccountPanel } from '@/components/SsoAccountPanel';
 import { FriendsPanel } from '@/components/FriendsPanel';
 import { getFriends } from '@/lib/server/friends';
 import { RecentGames, StatsBlock } from '@/components/StatsBlock';
@@ -11,6 +11,7 @@ import { format, getLocale, getMessages } from '@/lib/i18n';
 import { db, schema } from '@/lib/server/db';
 import { getProviders } from '@/lib/server/auth';
 import { requireSession } from '@/lib/server/session';
+import { ssoAccountUrl } from '@/lib/server/env';
 import { getRecentGames, getUserStats } from '@/lib/server/stats';
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -33,10 +34,7 @@ export default async function ProfilePage({
     .from(schema.authAccounts)
     .where(eq(schema.authAccounts.userId, user.id));
   const providers = await getProviders();
-  const available = [providers.google ? ('google' as const) : null, providers.twitch ? ('twitch' as const) : null].filter(
-    (x) => x !== null,
-  );
-  const methods = accounts.map((a) => ({ id: a.providerId, accountId: a.id }));
+  const twitchAccountId = accounts.find((a) => a.providerId === 'twitch')?.id ?? null;
   const linkError = (await searchParams).error ?? null;
 
   const [stats, recent, friends] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 10), getFriends(user.id)]);
@@ -62,12 +60,13 @@ export default async function ProfilePage({
 
       <FriendsPanel view={friends} m={m} locale={locale} />
 
-      <SignInMethods
+      <SsoAccountPanel
         m={m}
         locale={locale}
         email={user.email}
-        methods={methods}
-        available={available}
+        accountUrl={ssoAccountUrl(locale)}
+        twitchAvailable={!!providers.twitch}
+        twitchAccountId={twitchAccountId}
         linkError={linkError}
       />
 

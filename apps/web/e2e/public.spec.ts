@@ -29,8 +29,9 @@ test('sitemap, robots and 404', async ({ page, request }) => {
 });
 
 test('private pages are closed', async ({ page }) => {
+  // Signed out: the admin sends you to sign in first.
   await page.goto('/uk/admin');
-  await expect(page).toHaveURL(/\/uk$/);
+  await expect(page).toHaveURL(/\/uk\/login/);
   await page.goto('/uk/profile');
   await expect(page).toHaveURL(/\/uk\/login/);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);

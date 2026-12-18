@@ -43,6 +43,8 @@ export default defineConfig({
       ADMIN_EMAILS: E2E_ADMIN,
       DATABASE_URL: '',
       AUTH_RATE_LIMIT: 'off',
+      // No web.if.ua portal in the tests: players sign up here through the auth API.
+      E2E_LOCAL_AUTH: 'on',
     },
   },
 });

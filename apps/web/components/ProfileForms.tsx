@@ -4,7 +4,6 @@ import { useActionState } from 'react';
 import { removeAvatar, updateProfile, uploadAvatar, type ActionState } from '@/app/[locale]/profile/actions';
 import { authErrorText } from '@/lib/authErrors';
 import type { Messages } from '@/lib/i18n';
-import { NICKNAME_MAX, NICKNAME_MIN } from '@/lib/nickname';
 import { Avatar } from './Avatar';
 import { CARD_BACKS, CardBack } from './UnoCard';
 
@@ -58,8 +57,8 @@ export function ProfileForms({ m, user }: Props) {
         <form action={profileAction} className="form">
           <label>
             {m.auth.nickname}
-            <input name="nickname" defaultValue={user.nickname} required minLength={NICKNAME_MIN} maxLength={NICKNAME_MAX} />
-            <span className="hint">{m.auth.nicknameHint}</span>
+            <input value={user.nickname} readOnly disabled />
+            <span className="hint">{p.nicknameOnPortal}</span>
           </label>
           <label className="check">
             <input type="checkbox" name="soundEnabled" defaultChecked={user.soundEnabled} /> {p.sound}

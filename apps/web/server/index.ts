@@ -27,7 +27,11 @@ async function main() {
 
   const handle = app.getRequestHandler();
   const upgrade = app.getUpgradeHandler();
+  const { SSO_URL } = await import('@/lib/server/env');
+  // Only this site and the shared admin on web.if.ua may show these pages in a frame.
+  const frameAncestors = `frame-ancestors 'self' ${SSO_URL}`;
   const server = createServer((req, res) => {
+    res.setHeader('Content-Security-Policy', frameAncestors);
     void handle(req, res, parse(req.url ?? '/', true));
   });
   server.on('upgrade', (req, socket, head) => {

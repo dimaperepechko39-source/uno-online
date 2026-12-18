@@ -1,18 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { signUp, uniqueUser, watchErrors } from './helpers';
 
-test('profile lists sign-in methods and explains link errors', async ({ browser }) => {
+test('profile points to the shared web.if.ua account and explains link errors', async ({ browser }) => {
   const u = uniqueUser('Lin');
   const page = await signUp(browser, u.email, u.nick);
   const errors = watchErrors(page);
   await page.goto('/uk/profile');
-  const rows = page.locator('.signin-methods li');
-  await expect(rows.first()).toContainText('Email і пароль');
-  await expect(rows.first()).toHaveClass(/on/);
-  // The only sign-in method cannot be disconnected.
-  await expect(page.getByRole('button', { name: 'Від’єднати' })).toHaveCount(0);
-  // Password is already there, so no "add password" form.
-  await expect(page.locator('.add-password')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Акаунт web.if.ua' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Керувати акаунтом на web.if.ua' })).toHaveAttribute('href', /\/account$/);
+  // The nickname is changed on web.if.ua, not here.
+  await expect(page.locator('form.form input[disabled]').first()).toHaveValue(u.nick);
 
   // An OAuth link that failed comes back with ?error=...
   await page.goto('/uk/profile?error=account_already_linked_to_different_user');

@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
+import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { eq, sql } from 'drizzle-orm';
 import { normalizeNickname, validateNickname, NICKNAME_MAX } from '@/lib/nickname';
 import { hasBannedWord } from './chatFilter';
@@ -10,6 +11,7 @@ import { db, schema } from './db';
 import { BASE_URL, authSecret } from './env';
 import { actionMail, sendMail } from './mail';
 import { getSecrets, getSystemSettings, settingsVersion } from './settings';
+import { SSO_PROVIDER, applyPendingSso, ssoProviderConfig } from './sso';
 
 async function nicknameTaken(nickname: string): Promise<boolean> {
   const rows = await db
@@ -100,16 +102,25 @@ function buildAuth(providers: Providers) {
     modelName: 'auth_accounts',
     accountLinking: {
       enabled: true,
-      trustedProviders: ['google', 'twitch', 'email-password'],
+      // web.if.ua: the shared account for all games; an older account here with the same
+      // (confirmed) email is joined to it, so its rating and stats stay.
+      trustedProviders: [SSO_PROVIDER, 'google', 'twitch', 'email-password'],
       // Google and Twitch often use different emails: a signed-in player may
       // still attach both to one account from the profile page.
       allowDifferentEmails: true,
     },
   },
   verification: { modelName: 'verifications' },
+  advanced: {
+    // The portal and other games run on other ports of localhost during development
+    // and share its cookies, so each site uses its own cookie names.
+    cookiePrefix: 'uno',
+  },
   emailAndPassword: {
     enabled: true,
-    disableSignUp: !providers.emailSignup,
+    // New players sign up once on web.if.ua (shared account); old email accounts can still sign in.
+    // E2E_LOCAL_AUTH=on is only for the automated tests, which run without the portal.
+    disableSignUp: process.env.E2E_LOCAL_AUTH !== 'on',
     requireEmailVerification: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
@@ -134,26 +145,31 @@ function buildAuth(providers: Providers) {
     },
   },
   socialProviders: {
-    ...(providers.google && { google: providers.google }),
-    ...(providers.twitch && { twitch: providers.twitch }),
+    // Only for accounts made here before the shared sign-in, and for linking Twitch
+    // (chat invites): new players come through web.if.ua.
+    ...(providers.google && { google: { ...providers.google, disableSignUp: true } }),
+    ...(providers.twitch && { twitch: { ...providers.twitch, disableSignUp: true } }),
   },
   databaseHooks: {
+    account: {
+      create: {
+        // First sign-in with web.if.ua: the link now exists, so apply the shared role and nickname.
+        after: async (account) => {
+          if (account.providerId === SSO_PROVIDER) await applyPendingSso(account.accountId).catch((e) => console.error(e));
+        },
+      },
+    },
     user: {
       create: {
         before: async (user) => {
           const given = typeof user.nickname === 'string' ? normalizeNickname(user.nickname) : '';
           let nickname: string;
-          if (given) {
-            // Email sign-up: the person typed it, so tell them when it is wrong or taken.
-            const problem = validateNickname(given);
-            if (problem) throw new APIError('BAD_REQUEST', { message: problem, code: problem });
-            if (await hasBannedWord(given)) {
-              throw new APIError('BAD_REQUEST', { message: 'NICKNAME_BAD', code: 'NICKNAME_BAD' });
-            }
-            if (await nicknameTaken(given)) {
-              throw new APIError('BAD_REQUEST', { message: 'NICKNAME_TAKEN', code: 'NICKNAME_TAKEN' });
-            }
+          if (given && !validateNickname(given) && !(await hasBannedWord(given)) && !(await nicknameTaken(given))) {
+            // The nickname of the shared web.if.ua account (already checked there).
             nickname = given;
+          } else if (given) {
+            // Taken here by an older account: a free variant of it.
+            nickname = await generateNickname(given);
           } else {
             nickname = await generateNickname(user.name || user.email.split('@')[0] || 'player');
           }
@@ -197,7 +213,7 @@ function buildAuth(providers: Providers) {
       '/send-verification-email': { window: 60, max: 3 },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [genericOAuth({ config: [ssoProviderConfig()] }), nextCookies()],
   });
 }
 

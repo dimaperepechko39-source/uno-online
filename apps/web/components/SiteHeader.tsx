@@ -5,7 +5,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { LogoutButton } from './auth/LogoutButton';
 import type { Locale, Messages } from '@/lib/i18n';
 import { isStaff } from '@/lib/server/admin';
-import { PORTAL_URL } from '@/lib/server/env';
+import { PORTAL_URL, SSO_URL } from '@/lib/server/env';
 import { getSession } from '@/lib/server/session';
 
 export async function SiteHeader({
@@ -51,7 +51,7 @@ export async function SiteHeader({
               <Avatar src={user.image} name={user.nickname ?? user.name} size={30} />
               <span>{user.nickname ?? user.name}</span>
             </Link>
-            <LogoutButton locale={locale} label={m.auth.logout} />
+            <LogoutButton locale={locale} label={m.auth.logout} ssoUrl={SSO_URL} />
           </span>
         ) : (
           <>
