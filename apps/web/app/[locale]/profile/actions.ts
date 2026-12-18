@@ -7,7 +7,7 @@ import { and, eq, ne, sql } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { normalizeNickname, validateNickname } from '@/lib/nickname';
-import { auth } from '@/lib/server/auth';
+import { getAuth } from '@/lib/server/auth';
 import { db, dbReady, schema } from '@/lib/server/db';
 import { dataPath } from '@/lib/server/env';
 
@@ -15,7 +15,7 @@ export type ActionState = { ok: boolean; error?: string } | null;
 
 async function currentUserId(): Promise<string | null> {
   await dbReady();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await (await getAuth()).api.getSession({ headers: await headers() });
   return session?.user.id ?? null;
 }
 

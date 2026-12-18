@@ -7,7 +7,7 @@ import { ProfileForms } from '@/components/ProfileForms';
 import { RecentGames, StatsBlock } from '@/components/StatsBlock';
 import { format, getLocale, getMessages } from '@/lib/i18n';
 import { db, schema } from '@/lib/server/db';
-import { googleConfigured, twitchConfigured } from '@/lib/server/env';
+import { getProviders } from '@/lib/server/auth';
 import { requireSession } from '@/lib/server/session';
 import { getRecentGames, getUserStats } from '@/lib/server/stats';
 
@@ -26,9 +26,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
     .where(eq(schema.authAccounts.userId, user.id));
   const linked = new Set(accounts.map((a) => a.providerId));
   const providerName = (id: string) => (p.providerNames as Record<string, string>)[id] ?? id;
+  const providers = await getProviders();
   const linkable = [
-    googleConfigured && !linked.has('google') ? ('google' as const) : null,
-    twitchConfigured && !linked.has('twitch') ? ('twitch' as const) : null,
+    providers.google && !linked.has('google') ? ('google' as const) : null,
+    providers.twitch && !linked.has('twitch') ? ('twitch' as const) : null,
   ].filter((x) => x !== null);
 
   const [stats, recent] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 10)]);

@@ -24,5 +24,3 @@ export function authSecret(): string {
   return readFileSync(file, 'utf8').trim();
 }
 
-export const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-export const twitchConfigured = Boolean(process.env.TWITCH_CLIENT_ID && process.env.TWITCH_CLIENT_SECRET);

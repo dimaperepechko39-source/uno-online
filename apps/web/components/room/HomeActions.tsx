@@ -3,11 +3,17 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { getSocket } from '@/lib/realtime/client';
-import { MAX_ROOM_PLAYERS, MIN_ROOM_PLAYERS } from '@/lib/realtime/protocol';
 import { format, type Locale, type Messages } from '@/lib/i18n';
 import { roomErrorText } from './RoomClient';
 
-export function CreateRoomForm({ locale, m, nickname }: { locale: Locale; m: Messages; nickname: string }) {
+export interface RoomLimits {
+  minPlayers: number;
+  maxPlayers: number;
+  allowPublic: boolean;
+  allowPrivate: boolean;
+}
+
+export function CreateRoomForm({ locale, m, nickname, limits }: { locale: Locale; m: Messages; nickname: string; limits: RoomLimits }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +52,8 @@ export function CreateRoomForm({ locale, m, nickname }: { locale: Locale; m: Mes
       </label>
       <label>
         {r.maxPlayers}
-        <select name="maxPlayers" defaultValue={4}>
-          {Array.from({ length: MAX_ROOM_PLAYERS - MIN_ROOM_PLAYERS + 1 }, (_, i) => i + MIN_ROOM_PLAYERS).map((n) => (
+        <select name="maxPlayers" defaultValue={Math.min(limits.maxPlayers, Math.max(limits.minPlayers, 4))}>
+          {Array.from({ length: limits.maxPlayers - limits.minPlayers + 1 }, (_, i) => i + limits.minPlayers).map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
@@ -56,12 +62,16 @@ export function CreateRoomForm({ locale, m, nickname }: { locale: Locale; m: Mes
       </label>
       <fieldset className="radio-row">
         <legend>{r.visibility}</legend>
-        <label className="check">
-          <input type="radio" name="visibility" value="private" defaultChecked /> {r.private}
-        </label>
-        <label className="check">
-          <input type="radio" name="visibility" value="public" /> {r.public}
-        </label>
+        {limits.allowPrivate && (
+          <label className="check">
+            <input type="radio" name="visibility" value="private" defaultChecked /> {r.private}
+          </label>
+        )}
+        {limits.allowPublic && (
+          <label className="check">
+            <input type="radio" name="visibility" value="public" defaultChecked={!limits.allowPrivate} /> {r.public}
+          </label>
+        )}
       </fieldset>
       {error && <p className="form-error">{error}</p>}
       <button className="btn btn-primary" disabled={busy}>

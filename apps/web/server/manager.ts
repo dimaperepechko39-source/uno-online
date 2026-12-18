@@ -10,11 +10,9 @@ import {
   type GameState,
 } from '@uno/engine';
 import { db, schema } from '@/lib/server/db';
+import { gameSettingsSync, getGameSettings } from '@/lib/server/settings';
 import {
-  MAX_ROOM_PLAYERS,
-  MIN_ROOM_PLAYERS,
   ROOM_CODE_LENGTH,
-  TURN_SECONDS,
   type ClientAction,
   type ClientToServer,
   type CreateRoomInput,
@@ -208,6 +206,7 @@ export class RoomManager {
       name: room.name,
       ownerId: room.ownerId,
       maxPlayers: room.maxPlayers,
+      minPlayers: gameSettingsSync().minPlayers,
       isPublic: room.isPublic,
       status: room.status,
       players,
@@ -260,15 +259,19 @@ export class RoomManager {
 
   // ---------- room actions ----------
 
-  async create(userId: string, input: CreateRoomInput): Promise<Result<{ code: string }>> {
+  async create(userId: string, input: CreateRoomInput, staff = false): Promise<Result<{ code: string }>> {
+    const settings = await getGameSettings();
+    if (settings.maintenance && !staff) return { ok: false, error: 'MAINTENANCE' };
     const name = String(input?.name ?? '').trim().slice(0, 40);
     const maxPlayers = Math.round(Number(input?.maxPlayers));
-    if (!name || !(maxPlayers >= MIN_ROOM_PLAYERS && maxPlayers <= MAX_ROOM_PLAYERS)) return { ok: false, error: 'BAD_REQUEST' };
+    if (!name || !(maxPlayers >= settings.minPlayers && maxPlayers <= settings.maxPlayers)) return { ok: false, error: 'BAD_REQUEST' };
+    const isPublic = Boolean(input.isPublic);
+    if ((isPublic && !settings.allowPublicRooms) || (!isPublic && !settings.allowPrivateRooms)) return { ok: false, error: 'ROOM_TYPE_DISABLED' };
     const id = randomUUID();
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newCode();
       try {
-        await db.insert(schema.rooms).values({ id, code, name, ownerId: userId, maxPlayers, isPublic: Boolean(input.isPublic) });
+        await db.insert(schema.rooms).values({ id, code, name, ownerId: userId, maxPlayers, isPublic });
         await db.insert(schema.roomPlayers).values({ roomId: id, userId });
         return { ok: true, code };
       } catch (e) {
@@ -278,11 +281,12 @@ export class RoomManager {
     return { ok: false, error: 'BAD_REQUEST' };
   }
 
-  async join(userId: string, code: string): Promise<Result<{ room: Room }>> {
+  async join(userId: string, code: string, staff = false): Promise<Result<{ room: Room }>> {
     if (typeof code !== 'string' || !/^[A-Za-z0-9]{4,12}$/.test(code)) return { ok: false, error: 'ROOM_NOT_FOUND' };
     const room = await this.getRoom(code);
     if (!room) return { ok: false, error: 'ROOM_NOT_FOUND' };
     if (!room.members.has(userId)) {
+      if (gameSettingsSync().maintenance && !staff) return { ok: false, error: 'MAINTENANCE' };
       if (room.status === 'playing') return { ok: false, error: 'GAME_IN_PROGRESS' };
       if (room.members.size >= room.maxPlayers) return { ok: false, error: 'ROOM_FULL' };
       const joinedAt = Date.now();
@@ -355,12 +359,16 @@ export class RoomManager {
     if (!room) return { ok: false, error: 'ROOM_NOT_FOUND' };
     if (room.ownerId !== userId) return { ok: false, error: 'NOT_OWNER' };
     if (room.status !== 'waiting') return { ok: false, error: 'GAME_IN_PROGRESS' };
-    if (room.members.size < MIN_ROOM_PLAYERS) return { ok: false, error: 'NOT_ENOUGH_PLAYERS' };
+    const settings = await getGameSettings();
+    if (room.members.size < settings.minPlayers) return { ok: false, error: 'NOT_ENOUGH_PLAYERS' };
     const seated = [...room.members.entries()].sort((a, b) => a[1].joinedAt - b[1].joinedAt);
     if (seated.some(([id, m]) => id !== room.ownerId && !m.ready)) return { ok: false, error: 'NOT_READY' };
 
     const playerIds = seated.map(([id]) => id);
-    const state = createGame({ playerIds });
+    const state = createGame({
+      playerIds,
+      config: { initialHandSize: settings.initialHandSize, unoPenalty: settings.unoPenalty },
+    });
     const gameId = randomUUID();
     await db.insert(schema.games).values({ id: gameId, roomId: room.id, state });
     await db.insert(schema.gamePlayers).values(playerIds.map((id, seat) => ({ gameId, userId: id, seat })));
@@ -399,7 +407,7 @@ export class RoomManager {
         await db.insert(schema.gameActions).values({ gameId: game.id, seq: state.seq, userId: action.playerId, action });
         await db.update(schema.games).set({ state }).where(eq(schema.games.id, game.id));
       })
-      .catch((e) => console.error('[game] save failed', e));
+      .catch((e) => this.recordError('save failed', { gameId: game.id, roomCode: room.code, error: String(e) }));
 
     if (state.phase === 'finished') {
       this.clearTimer(game);
@@ -449,13 +457,95 @@ export class RoomManager {
       game.deadline = null;
       return;
     }
-    game.deadline = Date.now() + TURN_SECONDS * 1000;
+    const turnSeconds = gameSettingsSync().turnSeconds;
+    game.deadline = Date.now() + turnSeconds * 1000;
     const seq = game.state.seq;
     game.timer = setTimeout(() => {
       if (room.game !== game || game.state.seq !== seq || game.state.phase === 'finished') return;
       const current = game.state.players[game.state.currentPlayerIndex]!.id;
       this.apply(room, { type: 'timeout', playerId: current });
-    }, TURN_SECONDS * 1000 + 300);
+    }, turnSeconds * 1000 + 300);
+  }
+
+  // ---------- admin ----------
+
+  /** Rooms the server has in memory (waiting rooms that somebody opened, and running games). */
+  adminRooms() {
+    return [...this.rooms.values()].map((r) => ({
+      code: r.code,
+      name: r.name,
+      status: r.status,
+      isPublic: r.isPublic,
+      maxPlayers: r.maxPlayers,
+      ownerId: r.ownerId,
+      players: this.snapshot(r).players,
+      game: r.game && r.status === 'playing'
+        ? {
+            id: r.game.id,
+            seq: r.game.state.seq,
+            current: this.profile(r.game.state.players[r.game.state.currentPlayerIndex]!.id).nickname,
+            cards: r.game.state.players.map((p) => ({ nickname: this.profile(p.id).nickname, count: p.hand.length })),
+            paused: r.game.timer === null,
+          }
+        : null,
+    }));
+  }
+
+  onlineCount(): number {
+    return this.online.size;
+  }
+
+  activeGames(): number {
+    return [...this.rooms.values()].filter((r) => r.status === 'playing').length;
+  }
+
+  /** Stops a stuck game: no winner, the room goes back to the lobby. */
+  async adminEndGame(code: string): Promise<boolean> {
+    const room = await this.getRoom(code);
+    if (!room?.game || room.status !== 'playing') return false;
+    const game = room.game;
+    this.clearTimer(game);
+    await game.saving;
+    room.status = 'waiting';
+    room.game = null;
+    await db.update(schema.games).set({ status: 'aborted', finishedAt: new Date() }).where(eq(schema.games.id, game.id));
+    await db.update(schema.rooms).set({ status: 'waiting', currentGameId: null, updatedAt: new Date() }).where(eq(schema.rooms.id, room.id));
+    this.io.to(roomChannel(room.code)).emit('game:state', null);
+    for (const p of game.state.players) this.overlay.to(overlayChannel(p.id)).emit('overlay:state', null);
+    this.emitRoom(room);
+    return true;
+  }
+
+  /** Closes a room for everyone (ending its game first). */
+  async adminDeleteRoom(code: string): Promise<boolean> {
+    const room = await this.getRoom(code);
+    if (!room) return false;
+    if (room.status === 'playing') await this.adminEndGame(code);
+    this.rooms.delete(room.code);
+    await db.update(schema.rooms).set({ status: 'closed', updatedAt: new Date() }).where(eq(schema.rooms.id, room.id));
+    await db.delete(schema.roomPlayers).where(eq(schema.roomPlayers.roomId, room.id));
+    this.io.to(roomChannel(room.code)).emit('room:kicked');
+    this.io.in(roomChannel(room.code)).socketsLeave(roomChannel(room.code));
+    return true;
+  }
+
+  /** Drops every connection of a user (after a ban). */
+  disconnectUser(userId: string) {
+    this.io.in(userChannel(userId)).disconnectSockets(true);
+    this.overlay.in(overlayChannel(userId)).disconnectSockets(true);
+  }
+
+  /** Forget cached names/avatars (after an admin edits a user). */
+  forgetProfile(userId: string) {
+    this.profiles.delete(userId);
+  }
+
+  recordError(message: string, details: { gameId?: string; roomCode?: string; userId?: string; error?: string }) {
+    console.error('[game]', message, details);
+    void db
+      .insert(schema.gameErrors)
+      .values({ message, gameId: details.gameId ?? null, roomCode: details.roomCode ?? null, userId: details.userId ?? null, details })
+      .catch(() => undefined);
   }
 
   private async touch(room: Room) {

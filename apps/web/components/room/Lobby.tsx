@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { getSocket } from '@/lib/realtime/client';
-import { MIN_ROOM_PLAYERS, type RoomSnapshot } from '@/lib/realtime/protocol';
+import type { RoomSnapshot } from '@/lib/realtime/protocol';
 import type { Locale, Messages } from '@/lib/i18n';
 import { Avatar } from '../Avatar';
 
@@ -27,7 +27,7 @@ export function Lobby({
   const isOwner = room.ownerId === meId;
   const me = room.players.find((p) => p.id === meId);
   const others = room.players.filter((p) => p.id !== room.ownerId);
-  const canStart = isOwner && room.players.length >= MIN_ROOM_PLAYERS && others.every((p) => p.ready);
+  const canStart = isOwner && room.players.length >= room.minPlayers && others.every((p) => p.ready);
   const link = typeof window !== 'undefined' ? `${window.location.origin}/${locale}/room/${room.code}` : '';
 
   const copy = async () => {

@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import { getSecrets, settingsVersion } from './settings';
 
 export interface Mail {
   to: string;
@@ -7,20 +8,28 @@ export interface Mail {
   html: string;
 }
 
-let transporter: Transporter | null | undefined;
+let transporter: { version: number; t: Transporter | null; from: string } | undefined;
 
-function getTransporter(): Transporter | null {
-  if (transporter !== undefined) return transporter;
-  const host = process.env.SMTP_HOST;
-  transporter = host
+/** SMTP from the admin panel (or environment); rebuilt when settings change. */
+async function getTransporter(): Promise<{ t: Transporter | null; from: string }> {
+  const version = settingsVersion();
+  if (transporter && transporter.version === version) return transporter;
+  const s = await getSecrets();
+  const t = s.smtpHost
     ? nodemailer.createTransport({
-        host,
-        port: Number(process.env.SMTP_PORT ?? 587),
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } : undefined,
+        host: s.smtpHost,
+        port: Number(s.smtpPort || 587),
+        secure: s.smtpSecure === 'true',
+        auth: s.smtpUser ? { user: s.smtpUser, pass: s.smtpPassword } : undefined,
       })
     : null;
+  transporter = { version, t, from: s.mailFrom || 'UNO Online <no-reply@localhost>' };
   return transporter;
+}
+
+/** True when real emails are sent (otherwise they are printed in the console). */
+export async function smtpConfigured(): Promise<boolean> {
+  return Boolean((await getSecrets()).smtpHost);
 }
 
 /**
@@ -28,14 +37,14 @@ function getTransporter(): Transporter | null {
  * the letter is printed to the server console instead, links included.
  */
 export async function sendMail(mail: Mail): Promise<void> {
-  const t = getTransporter();
+  const { t, from } = await getTransporter();
   if (!t) {
     console.log(
       `\n===== EMAIL (SMTP not configured, printed instead) =====\nTo: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n========================================================\n`,
     );
     return;
   }
-  await t.sendMail({ from: process.env.MAIL_FROM ?? 'UNO Online <no-reply@localhost>', ...mail });
+  await t.sendMail({ from, ...mail });
 }
 
 function escapeHtml(s: string): string {
