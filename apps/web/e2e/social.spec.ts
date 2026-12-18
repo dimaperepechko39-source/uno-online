@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD, signUp, uniqueUser, watchErrors } from './helpers';
+import { signUp, uniqueUser, watchErrors } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
