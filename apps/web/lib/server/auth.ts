@@ -11,7 +11,7 @@ import { db, schema } from './db';
 import { BASE_URL, authSecret } from './env';
 import { actionMail, sendMail } from './mail';
 import { getSecrets, getSystemSettings, settingsVersion } from './settings';
-import { SSO_PROVIDER, ssoProviderConfig } from './sso';
+import { SSO_PROVIDER, applyPendingSso, ssoProviderConfig } from './sso';
 
 async function nicknameTaken(nickname: string): Promise<boolean> {
   const rows = await db
@@ -151,6 +151,14 @@ function buildAuth(providers: Providers) {
     ...(providers.twitch && { twitch: { ...providers.twitch, disableSignUp: true } }),
   },
   databaseHooks: {
+    account: {
+      create: {
+        // First sign-in with web.if.ua: the link now exists, so apply the shared role and nickname.
+        after: async (account) => {
+          if (account.providerId === SSO_PROVIDER) await applyPendingSso(account.accountId).catch((e) => console.error(e));
+        },
+      },
+    },
     user: {
       create: {
         before: async (user) => {

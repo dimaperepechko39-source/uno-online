@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { Analytics } from '@/components/Analytics';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SsoSync } from '@/components/auth/SsoSync';
@@ -38,6 +39,17 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const viaSso = session ? await usesSso(session.user.id) : false;
   const announcement = system.announcement[locale].trim();
   const maintenance = game.maintenance ? system.maintenanceMessage[locale].trim() || m.maintenance.title : '';
+  // Opened inside the shared admin on web.if.ua: only the page, no site header or footer.
+  if ((await headers()).get('sec-fetch-dest') === 'iframe') {
+    return (
+      <html lang={locale}>
+        <body className="embedded">
+          <main>{children}</main>
+          <SsoSync signedIn={Boolean(session)} viaSso={viaSso} />
+        </body>
+      </html>
+    );
+  }
   return (
     <html lang={locale}>
       <body className={game.animationsEnabled ? undefined : 'no-anim'}>

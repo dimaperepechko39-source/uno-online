@@ -655,6 +655,8 @@ const en: typeof uk = {
       analyticsHint: 'Analytics only starts after the visitor agrees in the cookie banner. Conversion events: sign_up and create_room.',
     },
     chatFilter: {
+      shared: 'The ban-word list is now shared by all games and edited in the web.if.ua admin.',
+      openShared: 'Open the chat filter on web.if.ua',
       title: 'Chat filter',
       hint: 'One word per line or separated by commas. A plain entry is a root: any word containing it is hidden. An entry starting with = (=word) hides only that whole word. Latin look-alikes, digits, dots and repeated letters are recognised automatically. Exceptions are ordinary words that contain a root: a word containing an exception is never hidden.',
       words: 'Banned words',
