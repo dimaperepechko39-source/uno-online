@@ -2,7 +2,6 @@ import type { GameAction, GameEvent, PlayerView } from '@uno/engine';
 
 /** Messages between the browser and the game server (Socket.IO). Shared by both sides. */
 
-export const TURN_SECONDS = 30;
 export const ROOM_CODE_LENGTH = 6;
 export const MIN_ROOM_PLAYERS = 2;
 export const MAX_ROOM_PLAYERS = 10;
@@ -23,6 +22,8 @@ export interface RoomSnapshot {
   name: string;
   ownerId: string;
   maxPlayers: number;
+  /** Fewest players needed to start (admin setting). */
+  minPlayers: number;
   isPublic: boolean;
   status: 'waiting' | 'playing';
   players: RoomPlayer[];
@@ -55,6 +56,8 @@ export type RoomError =
   | 'NOT_READY'
   | 'BAD_REQUEST'
   | 'RATE_LIMITED'
+  | 'MAINTENANCE'
+  | 'ROOM_TYPE_DISABLED'
   | 'GAME_ERROR';
 
 export interface CreateRoomInput {

@@ -5,6 +5,7 @@ import { RecentGames, StatsBlock } from '@/components/StatsBlock';
 import { CardBack, UnoCard } from '@/components/UnoCard';
 import { format, getLocale, getMessages, type Locale, type Messages } from '@/lib/i18n';
 import { getSession } from '@/lib/server/session';
+import { getGameSettings } from '@/lib/server/settings';
 import { getPublicRooms, getRecentGames, getUserStats } from '@/lib/server/stats';
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -19,7 +20,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 }
 
 async function Dashboard({ locale, m, user }: { locale: Locale; m: Messages; user: { id: string; nickname: string; image: string | null } }) {
-  const [stats, recent, rooms] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 5), getPublicRooms()]);
+  const [stats, recent, rooms, settings] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 5), getPublicRooms(), getGameSettings()]);
   return (
     <div className="dashboard">
       <header className="profile-head">
@@ -33,7 +34,17 @@ async function Dashboard({ locale, m, user }: { locale: Locale; m: Messages; use
       </header>
 
       <div className="dash-grid">
-        <CreateRoomForm locale={locale} m={m} nickname={user.nickname} />
+        <CreateRoomForm
+          locale={locale}
+          m={m}
+          nickname={user.nickname}
+          limits={{
+            minPlayers: settings.minPlayers,
+            maxPlayers: settings.maxPlayers,
+            allowPublic: settings.allowPublicRooms,
+            allowPrivate: settings.allowPrivateRooms,
+          }}
+        />
         <div className="dash-col">
           <JoinRoomForm locale={locale} m={m} />
           <section className="panel">

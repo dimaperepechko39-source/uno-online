@@ -172,4 +172,48 @@ export const gameActions = pgTable(
   (t) => [index('game_actions_game_idx').on(t.gameId, t.seq)],
 );
 
+/** Rule settings that admins can change (key/value). */
+export const gameSettings = pgTable('game_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Site-wide settings, including secrets (stored encrypted). */
+export const systemSettings = pgTable('system_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Audit log: every admin or moderator action. */
+export const adminLogs = pgTable(
+  'admin_logs',
+  {
+    id: serial('id').primaryKey(),
+    adminId: text('admin_id').references(() => users.id, { onDelete: 'set null' }),
+    action: text('action').notNull(),
+    targetType: text('target_type'),
+    targetId: text('target_id'),
+    details: jsonb('details'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('admin_logs_created_idx').on(t.createdAt), index('admin_logs_target_idx').on(t.targetType, t.targetId)],
+);
+
+/** Unexpected errors in the game server, for the admin panel. */
+export const gameErrors = pgTable(
+  'game_errors',
+  {
+    id: serial('id').primaryKey(),
+    gameId: text('game_id'),
+    roomCode: text('room_code'),
+    userId: text('user_id'),
+    message: text('message').notNull(),
+    details: jsonb('details'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('game_errors_created_idx').on(t.createdAt)],
+);
+
 export type User = typeof users.$inferSelect;

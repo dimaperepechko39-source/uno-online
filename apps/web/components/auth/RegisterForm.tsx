@@ -14,12 +14,14 @@ export function RegisterForm({
   google,
   twitch,
   devMail,
+  emailSignup = true,
 }: {
   locale: string;
   t: Messages['auth'];
   google: boolean;
   twitch: boolean;
   devMail: boolean;
+  emailSignup?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,7 @@ export function RegisterForm({
   return (
     <div className="auth-box">
       <h1>{t.registerTitle}</h1>
+      {emailSignup && (
       <form onSubmit={onSubmit} className="form">
         <label>
           {t.nickname}
@@ -89,6 +92,7 @@ export function RegisterForm({
           {busy ? t.loading : t.submitRegister}
         </button>
       </form>
+      )}
       <SocialButtons locale={locale} google={google} twitch={twitch} t={t} />
       <p className="small">
         {t.haveAccount} <Link href={`/${locale}/login`}>{t.login}</Link>

@@ -6,8 +6,9 @@ import { nextCookies } from 'better-auth/next-js';
 import { eq, sql } from 'drizzle-orm';
 import { normalizeNickname, validateNickname, NICKNAME_MAX } from '@/lib/nickname';
 import { db, schema } from './db';
-import { BASE_URL, authSecret, googleConfigured, twitchConfigured } from './env';
+import { BASE_URL, authSecret } from './env';
 import { actionMail, sendMail } from './mail';
+import { getSecrets, getSystemSettings, settingsVersion } from './settings';
 
 async function nicknameTaken(nickname: string): Promise<boolean> {
   const rows = await db
@@ -36,7 +37,38 @@ function logMailError(error: unknown) {
   console.error('Failed to send email', error);
 }
 
-export const auth = betterAuth({
+/** Emails listed in ADMIN_EMAILS become admins when they sign in (to create the first admin). */
+function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export interface Providers {
+  google: { clientId: string; clientSecret: string } | null;
+  twitch: { clientId: string; clientSecret: string } | null;
+  emailSignup: boolean;
+}
+
+/** Which sign-in methods are on, from the admin panel and the environment. */
+export async function getProviders(): Promise<Providers> {
+  const [secrets, system] = await Promise.all([getSecrets(), getSystemSettings()]);
+  return {
+    google:
+      system.googleEnabled && secrets.googleClientId && secrets.googleClientSecret
+        ? { clientId: secrets.googleClientId, clientSecret: secrets.googleClientSecret }
+        : null,
+    twitch:
+      system.twitchEnabled && secrets.twitchClientId && secrets.twitchClientSecret
+        ? { clientId: secrets.twitchClientId, clientSecret: secrets.twitchClientSecret }
+        : null,
+    emailSignup: system.emailSignupEnabled,
+  };
+}
+
+function buildAuth(providers: Providers) {
+  return betterAuth({
   appName: 'UNO Online',
   baseURL: BASE_URL,
   secret: authSecret(),
@@ -68,6 +100,7 @@ export const auth = betterAuth({
   verification: { modelName: 'verifications' },
   emailAndPassword: {
     enabled: true,
+    disableSignUp: !providers.emailSignup,
     requireEmailVerification: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
@@ -92,12 +125,8 @@ export const auth = betterAuth({
     },
   },
   socialProviders: {
-    ...(googleConfigured && {
-      google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET! },
-    }),
-    ...(twitchConfigured && {
-      twitch: { clientId: process.env.TWITCH_CLIENT_ID!, clientSecret: process.env.TWITCH_CLIENT_SECRET! },
-    }),
+    ...(providers.google && { google: providers.google }),
+    ...(providers.twitch && { twitch: providers.twitch }),
   },
   databaseHooks: {
     user: {
@@ -129,6 +158,16 @@ export const auth = betterAuth({
             .where(eq(schema.users.id, session.userId))
             .limit(1);
           if (rows[0]?.banned) throw new APIError('FORBIDDEN', { message: 'BANNED', code: 'BANNED' });
+          const admins = adminEmails();
+          if (admins.length) {
+            const [u] = await db
+              .select({ email: schema.users.email, role: schema.users.role })
+              .from(schema.users)
+              .where(eq(schema.users.id, session.userId));
+            if (u && u.role !== 'admin' && admins.includes(u.email.toLowerCase())) {
+              await db.update(schema.users).set({ role: 'admin' }).where(eq(schema.users.id, session.userId));
+            }
+          }
           return { data: session };
         },
       },
@@ -146,6 +185,19 @@ export const auth = betterAuth({
     },
   },
   plugins: [nextCookies()],
-});
+  });
+}
 
-export type Session = typeof auth.$Infer.Session;
+type Auth = ReturnType<typeof buildAuth>;
+const cached = globalThis as unknown as { unoAuth?: { version: number; auth: Auth } };
+
+/** The auth instance; rebuilt when sign-in settings change in the admin panel. */
+export async function getAuth(): Promise<Auth> {
+  const version = settingsVersion();
+  if (cached.unoAuth && cached.unoAuth.version === version) return cached.unoAuth.auth;
+  const auth = buildAuth(await getProviders());
+  cached.unoAuth = { version, auth };
+  return auth;
+}
+
+export type Session = Auth['$Infer']['Session'];

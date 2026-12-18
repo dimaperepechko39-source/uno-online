@@ -1,13 +1,15 @@
 import type { Server as HttpServer } from 'node:http';
 import { eq } from 'drizzle-orm';
 import { Server } from 'socket.io';
-import { auth } from '@/lib/server/auth';
+import { getAuth } from '@/lib/server/auth';
 import { db, schema } from '@/lib/server/db';
+import { getGameSettings } from '@/lib/server/settings';
 import type { ClientToServer, ServerToClient, ServerToOverlay } from '@/lib/realtime/protocol';
 import { overlayChannel, roomChannel, RoomManager, userChannel } from './manager';
 
 interface SocketData {
   userId: string;
+  staff: boolean;
   roomCode: string | null;
   /** Simple flood protection: events in the current second. */
   bucket: { second: number; count: number };
@@ -36,10 +38,13 @@ export async function attachRealtime(httpServer: HttpServer) {
   // Only signed-in, not banned users; the session cookie comes with the handshake.
   io.use(async (socket, next) => {
     try {
-      const session = await auth.api.getSession({ headers: toHeaders(socket.handshake.headers) });
-      const user = session?.user as { id: string; nickname?: string; name: string; image?: string | null; banned?: boolean } | undefined;
+      const session = await (await getAuth()).api.getSession({ headers: toHeaders(socket.handshake.headers) });
+      const user = session?.user as
+        | { id: string; nickname?: string; name: string; image?: string | null; banned?: boolean; role?: string }
+        | undefined;
       if (!user || user.banned) return next(new Error('UNAUTHORIZED'));
       socket.data.userId = user.id;
+      socket.data.staff = user.role === 'admin' || user.role === 'moderator';
       socket.data.roomCode = null;
       socket.data.bucket = { second: 0, count: 0 };
       manager.setProfile({ id: user.id, nickname: user.nickname ?? user.name, image: user.image ?? null });
@@ -74,7 +79,7 @@ export async function attachRealtime(httpServer: HttpServer) {
         try {
           await fn(...args);
         } catch (e) {
-          console.error('[realtime]', e);
+          manager.recordError('socket handler failed', { userId, roomCode: socket.data.roomCode ?? undefined, error: String(e) });
           if (typeof ack === 'function') ack({ ok: false, error: 'BAD_REQUEST' });
         }
       };
@@ -82,14 +87,14 @@ export async function attachRealtime(httpServer: HttpServer) {
     socket.on(
       'room:create',
       safe(async (input, ack) => {
-        ack(await manager.create(userId, input));
+        ack(await manager.create(userId, input, socket.data.staff));
       }),
     );
 
     socket.on(
       'room:join',
       safe(async (code, ack) => {
-        const r = await manager.join(userId, code);
+        const r = await manager.join(userId, code, socket.data.staff);
         if (!r.ok) return ack(r);
         if (socket.data.roomCode && socket.data.roomCode !== r.room.code) socket.leave(roomChannel(socket.data.roomCode));
         socket.data.roomCode = r.room.code;
@@ -163,6 +168,8 @@ export async function attachRealtime(httpServer: HttpServer) {
     socket.emit('overlay:state', manager.overlayStateFor(userId));
   });
 
+  await getGameSettings();
   await manager.restore();
+  (globalThis as unknown as { unoRoomManager?: RoomManager }).unoRoomManager = manager;
   return io;
 }
