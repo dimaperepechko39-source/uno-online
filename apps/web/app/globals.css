@@ -1541,6 +1541,35 @@ button {
   padding: 20px;
 }
 
+.rule-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  margin: 10px 0 6px;
+}
+.rule-cards-row {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rule-cards-set {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rule-cards-row figcaption {
+  max-width: 260px;
+}
+.doc-part {
+  margin: 28px 0 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--yellow);
+}
+
 .chat-list {
   list-style: none;
   margin: 0 0 10px;

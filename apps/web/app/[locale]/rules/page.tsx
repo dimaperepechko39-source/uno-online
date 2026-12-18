@@ -30,7 +30,14 @@ export default async function RulesPage({ params }: { params: Promise<{ locale: 
       pageKey="rules"
       locale={locale}
       title={m.rules.title}
-      sections={custom ? parseCustomRules(custom) : m.rules.sections}
+      sections={
+        custom
+          ? parseCustomRules(custom)
+          : [
+              ...m.rules.sections.map((x, i) => (i === 0 ? { ...x, part: m.rules.partRules } : x)),
+              ...m.rules.site.map((x, i) => (i === 0 ? { ...x, part: m.rules.partSite } : x)),
+            ]
+      }
       lead={m.pages.descriptions.rules}
       layout="doc"
     />

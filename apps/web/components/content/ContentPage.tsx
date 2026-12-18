@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { Color } from '@uno/engine';
+import type { Card, Color } from '@uno/engine';
 import { CardBack, ColorMark, UnoCard } from '@/components/UnoCard';
 import { getMessages, type Locale } from '@/lib/i18n';
 import { publicPage, type PageKey } from '@/lib/seo';
@@ -10,6 +10,37 @@ import { getSession } from '@/lib/server/session';
 export interface Section {
   h: string;
   p: readonly string[];
+  /** Card pictures under the text: codes like "red-7", "blue-skip", "wild4". */
+  cards?: readonly { show: readonly string[]; caption?: string }[];
+  /** Starts a new part of a long page (a big heading before this section). */
+  part?: string;
+}
+
+function cardFromCode(code: string, i: number): Card | null {
+  if (code === 'wild' || code === 'wild4') return { id: `x${i}`, kind: code, color: null, value: null };
+  const [color, rest] = code.split('-') as [Color, string];
+  if (!COLORS.includes(color) || rest === undefined) return null;
+  if (rest === 'skip' || rest === 'reverse' || rest === 'draw2') return { id: `x${i}`, kind: rest, color, value: null };
+  const value = Number(rest);
+  return Number.isInteger(value) && value >= 0 && value <= 9 ? { id: `x${i}`, kind: 'number', color, value } : null;
+}
+
+function CardRows({ rows }: { rows: NonNullable<Section['cards']> }) {
+  return (
+    <div className="rule-cards">
+      {rows.map((row, r) => (
+        <figure key={r} className="rule-cards-row">
+          <div className="rule-cards-set">
+            {row.show.map((code, i) => {
+              const card = cardFromCode(code, i);
+              return card ? <UnoCard key={i} card={card} width={58} /> : null;
+            })}
+          </div>
+          {row.caption && <figcaption className="muted small">{row.caption}</figcaption>}
+        </figure>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -131,6 +162,7 @@ function Sections({ layout, sections }: { layout: Layout; sections: readonly Sec
       <div className="doc-body">
         {sections.map((s, i) => (
           <section key={s.h || s.p[0]} id={s.h ? slug(s.h, i) : undefined}>
+            {s.part && <p className="doc-part">{s.part}</p>}
             {s.h && (
               <h2>
                 <Badge color={colorAt(i)} />
@@ -142,6 +174,7 @@ function Sections({ layout, sections }: { layout: Layout; sections: readonly Sec
                 {p}
               </p>
             ))}
+            {s.cards && <CardRows rows={s.cards} />}
           </section>
         ))}
       </div>

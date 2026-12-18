@@ -92,60 +92,147 @@ const en: typeof uk = {
   },
   rules: {
     title: 'UNO rules',
-    draft: 'Draft text, to be proofread.',
+    draft: '',
+    partRules: 'Rules',
+    partSite: 'How to play on the site',
     sections: [
-      { h: 'Goal', p: ['Be the first to get rid of all your cards.'] },
+      {
+        h: 'Goal',
+        p: [
+          'Be the first to get rid of all your cards. Whoever plays their last card first wins.',
+          'From 2 to 10 players. One game takes 5–15 minutes.',
+        ],
+        cards: [{ show: ['red-7', 'blue-skip', 'green-draw2', 'wild', 'wild4'] }],
+      },
       {
         h: 'The deck',
         p: [
-          '108 cards in four colours (red, yellow, green, blue): one 0 and two each of 1–9 per colour, two Skip, Reverse and Draw Two per colour, plus four Wild and four Wild Draw Four cards.',
+          'The deck has 108 cards in four colours: red, yellow, green and blue. Each colour has one 0 and two of each card from 1 to 9.',
+          'Action cards, two per colour: Skip, Reverse and Draw Two. Wild cards with no colour: four Wild and four Wild Draw Four.',
+          'Every card carries a shape for its colour (circle, square, triangle, star), so colour-blind players can tell the colours apart.',
+        ],
+        cards: [
+          { show: ['red-5', 'yellow-5', 'green-5', 'blue-5'], caption: 'Numbers: 0–9 in each of the four colours' },
+          { show: ['yellow-skip', 'green-reverse', 'blue-draw2'], caption: 'Action cards' },
+          { show: ['wild', 'wild4'], caption: 'Wild cards' },
         ],
       },
       {
-        h: 'Setup',
+        h: 'Starting a game',
         p: [
-          'Everyone gets 7 cards. The top card of the deck starts the discard pile. A Wild Draw Four is put back and another card is turned.',
-          'If the first card is a Skip, Reverse, Draw Two or Wild, its effect applies to the first player.',
+          'Every player gets 7 cards. The top card of the deck is turned over to start the discard pile. If it is a Wild Draw Four, it goes back into the deck and another card is turned.',
+          'If the first card is a Skip, Reverse, Draw Two or Wild, its action applies to the first player.',
+          'The player after the dealer goes first. The site picks the dealer at random.',
         ],
       },
       {
         h: 'Your turn',
         p: [
-          'Play a card that matches the top card by colour, number or symbol, or play a Wild card.',
-          'If you can’t or don’t want to play, draw one card. If it can be played, you may play it right away. Otherwise play passes on.',
+          'Play a card that matches the top card of the discard pile by colour, number or symbol. A wild card can always be played.',
+          'If you cannot or do not want to play, draw one card from the deck. If it fits, you may play it right away. Otherwise the turn passes on.',
+          'Only one card is played per turn.',
+        ],
+        cards: [
+          { show: ['green-7'], caption: 'Top card: green 7' },
+          { show: ['green-2', 'red-7', 'wild'], caption: 'Allowed: green (colour), any 7 (number), a wild card' },
+          { show: ['blue-4', 'yellow-skip'], caption: 'Not allowed: another colour and another number' },
         ],
       },
       {
         h: 'Action cards',
         p: [
-          'Skip: the next player misses a turn.',
-          'Reverse: the direction of play changes. With two players it works like Skip.',
-          'Draw Two: the next player draws two cards and misses a turn. Draw Two cannot be stacked.',
-          'Wild: you choose the colour play continues in.',
-          'Wild Draw Four: you choose the colour, the next player draws four and misses a turn. You may only play it when you have no card of the active colour.',
+          'Skip: the next player misses their turn.',
+          'Reverse: the direction of play changes. With two players it works like a Skip.',
+          'Draw Two: the next player draws two cards and misses their turn. Under the classic rules you cannot stack a Draw Two on a Draw Two.',
+        ],
+        cards: [{ show: ['red-skip', 'yellow-reverse', 'blue-draw2'] }],
+      },
+      {
+        h: 'Wild cards',
+        p: [
+          'Wild: can be played on any card. You choose the colour play continues with.',
+          'Wild Draw Four: you choose the colour and the next player draws four cards and misses their turn. You may only play it when you have no card of the current colour. Cards with the same number or action in another colour do not count.',
+        ],
+        cards: [{ show: ['wild', 'wild4'] }],
+      },
+      {
+        h: 'Challenging a Draw Four',
+        p: [
+          'When a Wild Draw Four is played on you, you can accept and draw four cards, or challenge it.',
+          'On a challenge, the hand of the player who played it is checked. If they had a card of the current colour, they draw the four cards instead. If not, you draw six cards and miss your turn.',
+          'A challenge is worth it when the Draw Four came suspiciously easily, for example right after the colour changed in their favour.',
         ],
       },
       {
-        h: 'Challenging a Wild Draw Four',
+        h: 'UNO!',
         p: [
-          'The player hit by a Wild Draw Four may challenge it. If the player who played it had a card of the active colour, they draw four instead. If not, the challenger draws six and misses a turn.',
+          'When you are down to one card, you must call “UNO”. On the site there is an “UNO!” button: press it with your second-to-last card or right after it.',
+          'If you forget and an opponent presses “Catch” before the next player moves, you draw two penalty cards.',
         ],
       },
       {
-        h: 'UNO',
+        h: 'End of the game and points',
         p: [
-          'When you are down to one card, press “UNO”. If an opponent catches you before the next player moves, you draw two penalty cards.',
+          'The game ends as soon as someone plays their last card. The winner scores points for the cards left in the other players’ hands.',
+          'Number cards count at face value (0 to 9); Skip, Reverse and Draw Two are 20 points each; Wild and Wild Draw Four are 50 points each.',
+          'There is also a player rating: winning an online game takes rating points from your opponents. The stronger the opponent, the more you take.',
+        ],
+        cards: [
+          { show: ['blue-8', 'red-3'], caption: '8 + 3 = 11 points' },
+          { show: ['green-skip', 'wild4'], caption: '20 + 50 = 70 points' },
         ],
       },
       {
-        h: 'End of the game',
+        h: 'Empty deck',
+        p: ['When the deck runs out, the discard pile (except its top card) is shuffled into a new deck.'],
+      },
+    ],
+    site: [
+      {
+        h: 'Create a room or join one',
         p: [
-          'The first player with no cards wins and scores the cards left in other hands: numbers at face value, action cards 20, wild cards 50.',
+          'On the home page press “Create”, pick the number of players and the room type. Send your friends the room code or the invite link. Anyone with the code enters it under “Join”.',
+          'When everyone in the room has pressed “Ready”, the room owner starts the game.',
+        ],
+      },
+      {
+        h: 'Your turn',
+        p: [
+          'When it is your turn, your hand lights up and a timer runs around the discard pile. Cards you can play are active, the rest are dimmed.',
+          'To play a card, click it. To draw, click the deck or the “Draw a card” button. If the drawn card fits, the site offers to play it or keep it.',
+        ],
+      },
+      {
+        h: 'Choosing a colour',
+        p: ['When you play a Wild or Wild Draw Four, a window with four colours appears. The current colour is then shown as a dot next to the discard pile.'],
+      },
+      {
+        h: 'The “UNO!” and “Catch” buttons',
+        p: [
+          'The “UNO!” button is active when you have two cards and it is your turn, or one card. Press it in time and there is no penalty.',
+          'If an opponent is down to one card without pressing “UNO!”, a “Catch [name]!” button appears. Whoever presses it first catches them.',
         ],
       },
       {
         h: 'Turn timer',
-        p: ['Each turn lasts 30 seconds. When time runs out, the player draws a card and play passes on.'],
+        p: [
+          'You have 30 seconds per turn (the admin can change this). When time runs out, you draw a card automatically and the turn passes on.',
+          'If every player leaves the table, the timer pauses until someone comes back. You can reload the page: the game continues where it was.',
+        ],
+      },
+      {
+        h: 'After the game',
+        p: [
+          'The result window shows the winner, the points and how many cards everyone had left. You can close it to look at the table.',
+          '“Play again” takes everyone back to the same room. The match counts towards your stats and rating.',
+        ],
+      },
+      {
+        h: 'For streamers',
+        p: [
+          'Your profile has an OBS link: it shows the table and opponents but never your cards. Between games it shows a splash screen, and in the lobby a big room code for viewers.',
+          'If you connect Twitch, the lobby gets a button that posts a room invite straight into your chat.',
+        ],
       },
     ],
   },
