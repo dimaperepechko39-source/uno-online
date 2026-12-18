@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { compileFilter, DEFAULT_CHAT_FILTER, type ChatFilterSettings, type CompiledFilter } from '@/lib/chatFilter';
+import { censor, compileFilter, DEFAULT_CHAT_FILTER, type ChatFilterSettings, type CompiledFilter } from '@/lib/chatFilter';
 import { db, dbReady, schema } from './db';
 
 const KEY = 'chat:filter';
@@ -30,4 +30,14 @@ export async function saveChatFilter(settings: ChatFilterSettings): Promise<void
     .values({ key: KEY, value, updatedAt: new Date() })
     .onConflictDoUpdate({ target: schema.systemSettings.key, set: { value, updatedAt: new Date() } });
   g.unoChatFilter = { settings, compiled: compileFilter(settings) };
+}
+
+/** True when the text contains a banned word (used for nicknames: always refused, never masked). */
+export async function hasBannedWord(text: string): Promise<boolean> {
+  return censor(text.replace(/[_.-]+/g, ' '), await compiledChatFilter()).found > 0 || censor(text, await compiledChatFilter()).found > 0;
+}
+
+/** Masks banned words with asterisks (room names and other short public texts). */
+export async function maskBannedWords(text: string): Promise<string> {
+  return censor(text, await compiledChatFilter()).text;
 }

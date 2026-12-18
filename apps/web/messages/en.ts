@@ -275,6 +275,7 @@ const en: typeof uk = {
       NICKNAME_TAKEN: 'This nickname is taken.',
       NICKNAME_LENGTH: 'Nickname must be 3 to 20 characters.',
       NICKNAME_CHARS: 'Nickname may only contain letters, digits, “_”, “.”, “-”.',
+      NICKNAME_BAD: 'This nickname is not allowed: it contains a banned word.',
       PASSWORD_TOO_SHORT: 'Password is too short (at least 8 characters).',
       PASSWORD_TOO_LONG: 'Password is too long.',
       PASSWORDS_DIFFER: 'Passwords do not match.',

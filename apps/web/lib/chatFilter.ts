@@ -25,7 +25,7 @@ export interface ChatFilterSettings {
 export const DEFAULT_CHAT_FILTER: ChatFilterSettings = { words: DEFAULT_BANNED_WORDS, allow: DEFAULT_ALLOWED_WORDS, mode: 'mask' };
 
 const LOOKALIKE: Record<string, string> = {
-  a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', i: 'и', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у',
+  a: 'а', b: 'б', c: 'с', e: 'е', h: 'н', i: 'и', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у',
   u: 'и', n: 'н', g: 'г', r: 'р', d: 'д', l: 'л', s: 'с', f: 'ф', z: 'з', v: 'в', '0': 'о', '3': 'з', '4': 'ч', '6': 'б', '@': 'а', '$': 'с',
   і: 'и', ї: 'и', ы: 'и', й: 'и', є: 'е', э: 'е', ё: 'е', ґ: 'г', ъ: 'ь',
 };

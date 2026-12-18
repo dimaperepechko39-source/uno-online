@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signUp, uniqueUser, watchErrors } from './helpers';
+import { PASSWORD, signUp, uniqueUser, watchErrors } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -75,4 +75,24 @@ test('card back choice is saved and used in the game', async ({ browser }) => {
   await page.goto('/uk/demo');
   // The draw pile shows the "fan" back (navy background).
   await expect(page.locator('.table svg rect[fill="#1b2142"]').first()).toBeVisible();
+});
+
+test('banned words are refused in nicknames', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  const errors = watchErrors(page);
+  await page.goto('/uk/register');
+  await page.fill('input[name=nickname]', 'super_debil');
+  await page.fill('input[name=email]', uniqueUser('Bad').email);
+  await page.fill('input[name=password]', PASSWORD);
+  await page.fill('input[name=password2]', PASSWORD);
+  await page.click('button.btn-primary');
+  await expect(page.locator('.form-error')).toContainText('заборонене слово');
+
+  const u = uniqueUser('Gud');
+  const P = await signUp(browser, u.email, u.nick);
+  const settings = P.locator('form.form', { has: P.locator('input[name=soundEnabled]') });
+  await settings.locator('input[name=nickname]').fill('ти_дебіл');
+  await settings.locator('button.btn-primary').click();
+  await expect(P.locator('.form-error').first()).toContainText('заборонене слово');
+  expect([...errors, ...watchErrors(P)]).toEqual([]);
 });

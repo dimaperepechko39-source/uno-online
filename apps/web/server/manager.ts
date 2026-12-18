@@ -11,6 +11,7 @@ import {
   type GameState,
 } from '@uno/engine';
 import { db, schema } from '@/lib/server/db';
+import { maskBannedWords } from '@/lib/server/chatFilter';
 import { gameSettingsSync, getGameSettings } from '@/lib/server/settings';
 import {
   MAX_ROOM_PLAYERS,
@@ -341,7 +342,7 @@ export class RoomManager {
   async create(userId: string, input: CreateRoomInput, staff = false): Promise<Result<{ code: string }>> {
     const settings = await getGameSettings();
     if (settings.maintenance && !staff) return { ok: false, error: 'MAINTENANCE' };
-    const name = String(input?.name ?? '').trim().slice(0, 40);
+    const name = await maskBannedWords(String(input?.name ?? '').trim().slice(0, 40));
     const maxPlayers = Math.round(Number(input?.maxPlayers));
     if (!name || !(maxPlayers >= settings.minPlayers && maxPlayers <= settings.maxPlayers)) return { ok: false, error: 'BAD_REQUEST' };
     const isPublic = Boolean(input.isPublic);

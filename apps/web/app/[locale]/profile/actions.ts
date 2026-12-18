@@ -8,6 +8,7 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { isCardBack } from '@/components/UnoCard';
 import { normalizeNickname, validateNickname } from '@/lib/nickname';
+import { hasBannedWord } from '@/lib/server/chatFilter';
 import { getAuth } from '@/lib/server/auth';
 import { db, dbReady, schema } from '@/lib/server/db';
 import { dataPath } from '@/lib/server/env';
@@ -26,6 +27,7 @@ export async function updateProfile(_prev: ActionState, form: FormData): Promise
   const nickname = normalizeNickname(String(form.get('nickname') ?? ''));
   const problem = validateNickname(nickname);
   if (problem) return { ok: false, error: problem };
+  if (await hasBannedWord(nickname)) return { ok: false, error: 'NICKNAME_BAD' };
   const taken = await db
     .select({ id: schema.users.id })
     .from(schema.users)

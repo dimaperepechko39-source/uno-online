@@ -5,6 +5,7 @@ import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { eq, sql } from 'drizzle-orm';
 import { normalizeNickname, validateNickname, NICKNAME_MAX } from '@/lib/nickname';
+import { hasBannedWord } from './chatFilter';
 import { db, schema } from './db';
 import { BASE_URL, authSecret } from './env';
 import { actionMail, sendMail } from './mail';
@@ -24,7 +25,7 @@ async function generateNickname(base: string): Promise<string> {
   let clean = normalizeNickname(base)
     .replace(/[^\p{L}\p{N}_.-]/gu, '')
     .slice(0, NICKNAME_MAX - 5);
-  if ([...clean].length < 3) clean = 'player';
+  if ([...clean].length < 3 || (await hasBannedWord(clean))) clean = 'player';
   if (!(await nicknameTaken(clean))) return clean;
   for (let i = 0; i < 50; i++) {
     const candidate = `${clean}_${Math.floor(1000 + Math.random() * 9000)}`;
@@ -146,6 +147,9 @@ function buildAuth(providers: Providers) {
             // Email sign-up: the person typed it, so tell them when it is wrong or taken.
             const problem = validateNickname(given);
             if (problem) throw new APIError('BAD_REQUEST', { message: problem, code: problem });
+            if (await hasBannedWord(given)) {
+              throw new APIError('BAD_REQUEST', { message: 'NICKNAME_BAD', code: 'NICKNAME_BAD' });
+            }
             if (await nicknameTaken(given)) {
               throw new APIError('BAD_REQUEST', { message: 'NICKNAME_TAKEN', code: 'NICKNAME_TAKEN' });
             }
