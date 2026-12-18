@@ -1,39 +1,37 @@
 import type { Metadata } from 'next';
+import { ContentPage, type Section } from '@/components/content/ContentPage';
 import { getLocale, getMessages } from '@/lib/i18n';
+import { pageMetadata } from '@/lib/server/seo';
 import { getSiteSettings } from '@/lib/server/site';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const m = getMessages(getLocale((await params).locale));
-  return { title: `${m.rules.title} · UNO Online` };
+  const locale = getLocale((await params).locale);
+  const m = getMessages(locale);
+  return pageMetadata('rules', locale, { title: m.rules.title, description: m.pages.descriptions.rules });
+}
+
+/** Rules text from the admin panel: blank lines separate paragraphs, a block starting with "# " is a heading. */
+function parseCustomRules(text: string): Section[] {
+  const sections: Section[] = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    if (block.startsWith('# ')) sections.push({ h: block.slice(2).trim(), p: [] });
+    else if (sections.length) (sections.at(-1)!.p as string[]).push(block);
+    else sections.push({ h: '', p: [block] });
+  }
+  return sections;
 }
 
 export default async function RulesPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = getLocale((await params).locale);
   const m = getMessages(locale);
   const custom = (await getSiteSettings()).system.rulesText[locale].trim();
-  if (custom) {
-    // Plain text from the admin panel: blank lines separate paragraphs, a line starting with "# " is a heading.
-    return (
-      <article className="prose">
-        <h1>{m.rules.title}</h1>
-        {custom.split(/\n\s*\n/).map((block, i) =>
-          block.startsWith('# ') ? <h2 key={i}>{block.slice(2)}</h2> : <p key={i} className="pre-line">{block}</p>,
-        )}
-      </article>
-    );
-  }
   return (
-    <article className="prose">
-      <h1>{m.rules.title}</h1>
-      <p className="muted">{m.rules.draft}</p>
-      {m.rules.sections.map((s) => (
-        <section key={s.h}>
-          <h2>{s.h}</h2>
-          {s.p.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        </section>
-      ))}
-    </article>
+    <ContentPage
+      pageKey="rules"
+      locale={locale}
+      title={m.rules.title}
+      sections={custom ? parseCustomRules(custom) : m.rules.sections}
+      note={custom ? undefined : m.rules.draft}
+    />
   );
 }

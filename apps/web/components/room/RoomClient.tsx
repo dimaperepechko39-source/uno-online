@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameEvent } from '@uno/engine';
 import { getSocket } from '@/lib/realtime/client';
 import type { ClientAction, GameSnapshot, RoomSnapshot } from '@/lib/realtime/protocol';
-import { getMessages, type Locale, type Messages } from '@/lib/i18n';
+import { type Locale, type Messages } from '@/lib/i18n';
 import { GameTable, useCountdown, useDealing, useEventLog, type TableState } from '../game/GameTable';
 import { Lobby } from './Lobby';
 
@@ -50,13 +50,14 @@ export function RoomClient({
   code,
   meId,
   streamerMode,
+  m,
 }: {
+  m: Messages;
   locale: Locale;
   code: string;
   meId: string;
   streamerMode: boolean;
 }) {
-  const m = getMessages(locale);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [game, setGame] = useState<GameSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);

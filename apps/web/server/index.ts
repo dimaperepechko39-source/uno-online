@@ -12,6 +12,7 @@ if (!dev) (process.env as Record<string, string>).NODE_ENV = 'production';
 async function main() {
   const { default: next } = await import('next');
   const { dbReady } = await import('@/lib/server/db');
+  const { loadTranslations } = await import('@/lib/server/settings');
   const { attachRealtime } = await import('./realtime');
 
   const port = Number(process.env.PORT ?? 3000);
@@ -19,6 +20,7 @@ async function main() {
   const app = next({ dev, hostname, port, turbopack: dev });
   await app.prepare();
   await dbReady();
+  await loadTranslations();
   // Shows whether apps/web/.env.local was read (it is easy to save it with the wrong name or encoding on Windows).
   const admins = (process.env.ADMIN_EMAILS ?? '').split(',').filter((e) => e.trim()).length;
   console.log(admins ? `  ADMIN_EMAILS: ${admins} email(s)` : '  ADMIN_EMAILS is not set (apps/web/.env.local)');

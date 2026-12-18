@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { Analytics } from '@/components/Analytics';
 import { SiteHeader } from '@/components/SiteHeader';
 import { LOCALES, getLocale, getMessages } from '@/lib/i18n';
+import { BASE_URL } from '@/lib/server/env';
 import { getSiteSettings } from '@/lib/server/site';
 import '../globals.css';
 
@@ -16,10 +19,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const m = getMessages(locale);
   const { system } = await getSiteSettings();
   return {
+    metadataBase: new URL(BASE_URL),
     title: m.meta.title.replace('UNO Online', system.projectName),
-    icons: system.faviconUrl ? { icon: system.faviconUrl } : undefined,
     description: m.meta.description,
-    alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}`])) },
+    icons: system.faviconUrl ? { icon: system.faviconUrl } : undefined,
+    verification: system.gscVerification ? { google: system.gscVerification } : undefined,
   };
 }
 
@@ -45,8 +49,16 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         )}
         <main>{children}</main>
         <footer className="site-footer">
+          <nav className="footer-links">
+            {(['about', 'howToPlay', 'faq', 'contacts', 'privacy', 'terms'] as const).map((k) => (
+              <Link key={k} href={`/${locale}/${k === 'howToPlay' ? 'how-to-play' : k}`}>
+                {m.footerLinks[k]}
+              </Link>
+            ))}
+          </nav>
           {system.projectName} · {m.footer.disclaimer}
         </footer>
+        <Analytics ga4Id={system.ga4Id} gtmId={system.gtmId} locale={locale} t={m.consent} />
       </body>
     </html>
   );

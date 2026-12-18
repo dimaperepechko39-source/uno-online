@@ -1,12 +1,23 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { JsonLd, SeoText } from '@/components/content/ContentPage';
 import { Avatar } from '@/components/Avatar';
 import { AutoRefresh, CreateRoomForm, JoinRoomForm } from '@/components/room/HomeActions';
 import { RecentGames, StatsBlock } from '@/components/StatsBlock';
 import { CardBack, UnoCard } from '@/components/UnoCard';
 import { format, getLocale, getMessages, type Locale, type Messages } from '@/lib/i18n';
+import { BASE_URL } from '@/lib/server/env';
+import { pageMetadata, pageSeo } from '@/lib/server/seo';
 import { getSession } from '@/lib/server/session';
+import { getSiteSettings } from '@/lib/server/site';
 import { getGameSettings } from '@/lib/server/settings';
 import { getPublicRooms, getRecentGames, getUserStats } from '@/lib/server/stats';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = getLocale((await params).locale);
+  const m = getMessages(locale);
+  return pageMetadata('home', locale, { title: m.meta.title, description: m.meta.description });
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = getLocale((await params).locale);
@@ -16,7 +27,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     const user = session.user as { id: string; nickname?: string; name: string; image?: string | null };
     return <Dashboard locale={locale} m={m} user={{ id: user.id, nickname: user.nickname ?? user.name, image: user.image ?? null }} />;
   }
-  return <Landing locale={locale} m={m} />;
+  const [seo, { system }] = await Promise.all([pageSeo('home', locale), getSiteSettings()]);
+  return <Landing locale={locale} m={m} h1={seo.h1} seoText={seo.text} projectName={system.projectName} logoUrl={system.logoUrl} />;
 }
 
 async function Dashboard({ locale, m, user }: { locale: Locale; m: Messages; user: { id: string; nickname: string; image: string | null } }) {
@@ -84,9 +96,47 @@ async function Dashboard({ locale, m, user }: { locale: Locale; m: Messages; use
   );
 }
 
-function Landing({ locale, m }: { locale: Locale; m: Messages }) {
+function Landing({
+  locale,
+  m,
+  h1,
+  seoText,
+  projectName,
+  logoUrl,
+}: {
+  locale: Locale;
+  m: Messages;
+  h1?: string;
+  seoText?: string;
+  projectName: string;
+  logoUrl: string | null;
+}) {
+  const site = `${BASE_URL}/${locale}`;
+  const structured = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', '@id': `${BASE_URL}/#website`, url: site, name: projectName, inLanguage: locale === 'uk' ? 'uk-UA' : 'en' },
+      {
+        '@type': 'Organization',
+        '@id': `${BASE_URL}/#organization`,
+        name: projectName,
+        url: BASE_URL,
+        logo: `${BASE_URL}${logoUrl ?? '/icon.svg'}`,
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: projectName,
+        url: site,
+        applicationCategory: 'GameApplication',
+        operatingSystem: 'Web browser',
+        description: m.meta.description,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'UAH' },
+      },
+    ],
+  };
   return (
     <div className="home">
+      <JsonLd data={structured} />
       <section className="hero">
         <div className="hero-cards" aria-hidden="true">
           <UnoCard card={{ id: 'h1', kind: 'number', color: 'red', value: 7 }} width={96} className="fan fan-1" />
@@ -95,9 +145,13 @@ function Landing({ locale, m }: { locale: Locale; m: Messages }) {
           <UnoCard card={{ id: 'h4', kind: 'draw2', color: 'green', value: null }} width={96} className="fan fan-4" />
           <CardBack width={96} className="fan fan-5" />
         </div>
-        <h1>
-          <span className="logo-uno big">UNO</span> Online
-        </h1>
+        {h1 ? (
+          <h1>{h1}</h1>
+        ) : (
+          <h1>
+            <span className="logo-uno big">UNO</span> Online
+          </h1>
+        )}
         <p className="tagline">{m.home.tagline}</p>
         <div className="hero-actions">
           <Link href={`/${locale}/register`} className="btn btn-primary">
@@ -120,6 +174,11 @@ function Landing({ locale, m }: { locale: Locale; m: Messages }) {
           </article>
         ))}
       </section>
+      <p className="home-links">
+        <Link href={`/${locale}/how-to-play`}>{m.footerLinks.howToPlay}</Link> · <Link href={`/${locale}/rules`}>{m.nav.rules}</Link> ·{' '}
+        <Link href={`/${locale}/faq`}>{m.footerLinks.faq}</Link>
+      </p>
+      <SeoText text={seoText} />
     </div>
   );
 }

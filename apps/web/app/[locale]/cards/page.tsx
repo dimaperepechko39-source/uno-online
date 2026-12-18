@@ -3,14 +3,19 @@ import { COLORS, type Card } from '@uno/engine';
 import { CardBack, UnoCard } from '@/components/UnoCard';
 import { cardName } from '@/lib/cardName';
 import { getLocale, getMessages } from '@/lib/i18n';
+import { pageMetadata, pageSeo } from '@/lib/server/seo';
+import { SeoText } from '@/components/content/ContentPage';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const m = getMessages(getLocale((await params).locale));
-  return { title: `${m.cards.title} · UNO Online` };
+  const locale = getLocale((await params).locale);
+  const m = getMessages(locale);
+  return pageMetadata('cards', locale, { title: m.cards.title, description: m.pages.descriptions.cards });
 }
 
 export default async function CardsPage({ params }: { params: Promise<{ locale: string }> }) {
-  const m = getMessages(getLocale((await params).locale));
+  const locale = getLocale((await params).locale);
+  const m = getMessages(locale);
+  const seo = await pageSeo('cards', locale);
   const numbers: Card[] = COLORS.flatMap((color) =>
     Array.from({ length: 10 }, (_, value) => ({ id: `${color}-${value}`, kind: 'number' as const, color, value })),
   );
@@ -33,7 +38,7 @@ export default async function CardsPage({ params }: { params: Promise<{ locale: 
   );
   return (
     <div className="prose wide">
-      <h1>{m.cards.title}</h1>
+      <h1>{seo.h1 ?? m.cards.title}</h1>
       <p>{m.cards.intro}</p>
       {group(m.cards.number, numbers)}
       {group(m.cards.actions, actions)}
@@ -44,6 +49,7 @@ export default async function CardsPage({ params }: { params: Promise<{ locale: 
           <CardBack width={80} />
         </div>
       </section>
+      <SeoText text={seo.text} />
     </div>
   );
 }
