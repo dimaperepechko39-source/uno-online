@@ -95,7 +95,13 @@ function buildAuth(providers: Providers) {
   session: { modelName: 'user_sessions' },
   account: {
     modelName: 'auth_accounts',
-    accountLinking: { enabled: true, trustedProviders: ['google', 'twitch', 'email-password'] },
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['google', 'twitch', 'email-password'],
+      // Google and Twitch often use different emails: a signed-in player may
+      // still attach both to one account from the profile page.
+      allowDifferentEmails: true,
+    },
   },
   verification: { modelName: 'verifications' },
   emailAndPassword: {

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { eq } from 'drizzle-orm';
 import { Avatar } from '@/components/Avatar';
-import { LinkProvider } from '@/components/LinkProvider';
 import { OverlayLink } from '@/components/OverlayLink';
 import { ProfileForms } from '@/components/ProfileForms';
+import { SignInMethods } from '@/components/SignInMethods';
 import { RecentGames, StatsBlock } from '@/components/StatsBlock';
 import { format, getLocale, getMessages } from '@/lib/i18n';
 import { db, schema } from '@/lib/server/db';
@@ -13,7 +13,13 @@ import { getRecentGames, getUserStats } from '@/lib/server/stats';
 
 export const metadata: Metadata = { robots: { index: false } };
 
-export default async function ProfilePage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function ProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const locale = getLocale((await params).locale);
   const m = getMessages(locale);
   const p = m.profile;
@@ -21,16 +27,15 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, session.user.id));
   if (!user) return null;
   const accounts = await db
-    .select({ providerId: schema.authAccounts.providerId })
+    .select({ id: schema.authAccounts.id, providerId: schema.authAccounts.providerId })
     .from(schema.authAccounts)
     .where(eq(schema.authAccounts.userId, user.id));
-  const linked = new Set(accounts.map((a) => a.providerId));
-  const providerName = (id: string) => (p.providerNames as Record<string, string>)[id] ?? id;
   const providers = await getProviders();
-  const linkable = [
-    providers.google && !linked.has('google') ? ('google' as const) : null,
-    providers.twitch && !linked.has('twitch') ? ('twitch' as const) : null,
-  ].filter((x) => x !== null);
+  const available = [providers.google ? ('google' as const) : null, providers.twitch ? ('twitch' as const) : null].filter(
+    (x) => x !== null,
+  );
+  const methods = accounts.map((a) => ({ id: a.providerId, accountId: a.id }));
+  const linkError = (await searchParams).error ?? null;
 
   const [stats, recent] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 10)]);
 
@@ -53,19 +58,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
         <RecentGames m={m} games={recent} locale={locale} />
       </section>
 
-      <section className="panel">
-        <h2>{p.providers}</h2>
-        <ul className="providers">
-          {[...linked].map((id) => (
-            <li key={id}>✓ {providerName(id)}</li>
-          ))}
-        </ul>
-        <div className="row">
-          {linkable.map((id) => (
-            <LinkProvider key={id} provider={id} label={format(p.link, { provider: providerName(id) })} locale={locale} />
-          ))}
-        </div>
-      </section>
+      <SignInMethods
+        m={m}
+        locale={locale}
+        email={user.email}
+        methods={methods}
+        available={available}
+        linkError={linkError}
+      />
 
       <OverlayLink m={m} token={user.overlayToken} />
 

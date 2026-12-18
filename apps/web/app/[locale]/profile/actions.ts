@@ -100,3 +100,38 @@ export async function regenerateOverlayToken(): Promise<void> {
     .where(eq(schema.users.id, userId));
   revalidatePath('/', 'layout');
 }
+
+/** Detaches a sign-in method; the last one can never be removed. */
+export async function unlinkProvider(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, error: 'generic' };
+  const accountId = String(form.get('accountId') ?? '');
+  try {
+    await (await getAuth()).api.unlinkAccount({ body: { accountId }, headers: await headers() });
+  } catch (e) {
+    return { ok: false, error: authErrorCode(e) };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
+/** Adds email + password sign-in to an account made with Google or Twitch. */
+export async function addPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, error: 'generic' };
+  const password = String(form.get('password') ?? '');
+  if (password !== String(form.get('confirm') ?? '')) return { ok: false, error: 'PASSWORDS_DIFFER' };
+  if (password.length < 8) return { ok: false, error: 'PASSWORD_TOO_SHORT' };
+  try {
+    await (await getAuth()).api.setPassword({ body: { newPassword: password }, headers: await headers() });
+  } catch (e) {
+    return { ok: false, error: authErrorCode(e) };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
+function authErrorCode(e: unknown): string {
+  const code = (e as { body?: { code?: string } })?.body?.code;
+  return typeof code === 'string' ? code : 'generic';
+}

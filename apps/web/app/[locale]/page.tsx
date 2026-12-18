@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/BrandLogo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd, SeoText } from '@/components/content/ContentPage';
@@ -148,8 +149,8 @@ function Landing({
         {h1 ? (
           <h1>{h1}</h1>
         ) : (
-          <h1>
-            <span className="logo-uno big">UNO</span> Online
+          <h1 aria-label="UNO Online">
+            <BrandLogo big />
           </h1>
         )}
         <p className="tagline">{m.home.tagline}</p>

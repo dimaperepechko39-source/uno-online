@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandLogo';
 import Link from 'next/link';
 import { Avatar } from './Avatar';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -27,9 +28,7 @@ export async function SiteHeader({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt={projectName} className="logo-img" />
         ) : projectName === 'UNO Online' ? (
-          <>
-            <span className="logo-uno">UNO</span> <span className="logo-online">Online</span>
-          </>
+          <BrandLogo />
         ) : (
           <span>{projectName}</span>
         )}
