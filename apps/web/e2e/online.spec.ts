@@ -66,6 +66,11 @@ test('two players play a full online game, with reload and OBS overlay', async (
   }
   await expect(A.locator('.result')).toBeVisible();
   await expect(B.locator('.result')).toBeVisible();
+  // The result window can be closed to see the table, and opened again.
+  await A.getByRole('button', { name: 'Закрити' }).click();
+  await expect(A.locator('.result')).toHaveCount(0);
+  await A.locator('.result-bar').getByRole('button', { name: 'Результат' }).click();
+  await expect(A.locator('.result')).toBeVisible();
 
   // The match is in the profile statistics.
   await B.goto('/uk/profile');

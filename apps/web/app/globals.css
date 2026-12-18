@@ -673,6 +673,42 @@ button {
   animation: pop 0.25s ease-out;
 }
 
+.modal-box.result {
+  position: relative;
+}
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.result-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--bg-2);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
 .modal-box h2 {
   margin-top: 0;
 }

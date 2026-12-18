@@ -208,6 +208,9 @@ export function GameTable({
     notifyBody: m.game.notifyBody,
   });
   const [askNotify, setAskNotify] = useState(false);
+  // The result window can be closed to look at the final table.
+  const [hiddenResult, setHiddenResult] = useState<string | null>(null);
+  const resultKey = t.winnerId ? `${t.winnerId}:${t.winnerPoints}:${t.seats.map((x) => x.cardCount).join(',')}` : null;
   useEffect(() => {
     setAskNotify(feedback.notify && !overlay && 'Notification' in window && Notification.permission === 'default');
   }, [feedback.notify, overlay]);
@@ -449,9 +452,20 @@ export function GameTable({
         </div>
       )}
 
-      {t.winnerId && !overlay && (
+      {t.winnerId && !overlay && hiddenResult === resultKey && (
+        <div className="result-bar">
+          <button className="btn btn-small" onClick={() => setHiddenResult(null)}>
+            {m.game.showResult}
+          </button>
+          {resultActions}
+        </div>
+      )}
+      {t.winnerId && !overlay && hiddenResult !== resultKey && (
         <div className="modal" role="dialog">
           <div className="modal-box result">
+            <button type="button" className="modal-close" aria-label={m.game.close} onClick={() => setHiddenResult(resultKey)}>
+              ×
+            </button>
             <h2>{t.winnerId === meId ? m.game.youWon : format(m.game.winner, { name: nameOf(t.winnerId) })}</h2>
             <p>{format(m.game.points, { points: t.winnerPoints })}</p>
             <table>

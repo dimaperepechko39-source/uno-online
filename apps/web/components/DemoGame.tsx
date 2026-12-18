@@ -178,9 +178,14 @@ export function DemoGame({ locale, m, streamerMode = false, sound = true }: { lo
         </>
       }
       resultActions={
-        <button className="btn btn-primary" onClick={() => start(playerCount)}>
-          {m.game.playAgain}
-        </button>
+        <>
+          <button className="btn btn-primary" onClick={() => start(playerCount)}>
+            {m.game.playAgain}
+          </button>
+          <a className="btn" href={`/${locale}`}>
+            {m.game.toHome}
+          </a>
+        </>
       }
     />
   );
