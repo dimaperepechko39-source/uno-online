@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Analytics } from '@/components/Analytics';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SsoSync } from '@/components/auth/SsoSync';
+import { getSession } from '@/lib/server/session';
+import { usesSso } from '@/lib/server/sso';
 import { LOCALES, getLocale, getMessages } from '@/lib/i18n';
 import { BASE_URL, PORTAL_URL } from '@/lib/server/env';
 import { getSiteSettings } from '@/lib/server/site';
@@ -31,6 +34,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const locale = getLocale((await params).locale);
   const m = getMessages(locale);
   const { system, game } = await getSiteSettings();
+  const session = await getSession();
+  const viaSso = session ? await usesSso(session.user.id) : false;
   const announcement = system.announcement[locale].trim();
   const maintenance = game.maintenance ? system.maintenanceMessage[locale].trim() || m.maintenance.title : '';
   return (
@@ -59,6 +64,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {system.projectName} · {m.footer.disclaimer} · {m.nav.moreGames}{' '}
           <a href={`${PORTAL_URL}/?ref=uno`}>{PORTAL_URL.replace(/^https?:\/\//, '')}</a>
         </footer>
+        <SsoSync signedIn={Boolean(session)} viaSso={viaSso} />
         <Analytics ga4Id={system.ga4Id} gtmId={system.gtmId} locale={locale} t={m.consent} />
       </body>
     </html>

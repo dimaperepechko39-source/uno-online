@@ -3,12 +3,10 @@
 import { randomBytes } from 'node:crypto';
 import { unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { isCardBack } from '@/components/UnoCard';
-import { normalizeNickname, validateNickname } from '@/lib/nickname';
-import { hasBannedWord } from '@/lib/server/chatFilter';
 import { getAuth } from '@/lib/server/auth';
 import { db, dbReady, schema } from '@/lib/server/db';
 import { dataPath } from '@/lib/server/env';
@@ -24,21 +22,10 @@ async function currentUserId(): Promise<string | null> {
 export async function updateProfile(_prev: ActionState, form: FormData): Promise<ActionState> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, error: 'generic' };
-  const nickname = normalizeNickname(String(form.get('nickname') ?? ''));
-  const problem = validateNickname(nickname);
-  if (problem) return { ok: false, error: problem };
-  if (await hasBannedWord(nickname)) return { ok: false, error: 'NICKNAME_BAD' };
-  const taken = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(and(sql`lower(${schema.users.nickname}) = lower(${nickname})`, ne(schema.users.id, userId)))
-    .limit(1);
-  if (taken.length) return { ok: false, error: 'NICKNAME_TAKEN' };
+  // The nickname belongs to the shared web.if.ua account and is changed there.
   await db
     .update(schema.users)
     .set({
-      nickname,
-      name: nickname,
       soundEnabled: form.get('soundEnabled') === 'on',
       notificationsEnabled: form.get('notificationsEnabled') === 'on',
       streamerMode: form.get('streamerMode') === 'on',
@@ -112,22 +99,6 @@ export async function unlinkProvider(_prev: ActionState, form: FormData): Promis
   const accountId = String(form.get('accountId') ?? '');
   try {
     await (await getAuth()).api.unlinkAccount({ body: { accountId }, headers: await headers() });
-  } catch (e) {
-    return { ok: false, error: authErrorCode(e) };
-  }
-  revalidatePath('/', 'layout');
-  return { ok: true };
-}
-
-/** Adds email + password sign-in to an account made with Google or Twitch. */
-export async function addPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const userId = await currentUserId();
-  if (!userId) return { ok: false, error: 'generic' };
-  const password = String(form.get('password') ?? '');
-  if (password !== String(form.get('confirm') ?? '')) return { ok: false, error: 'PASSWORDS_DIFFER' };
-  if (password.length < 8) return { ok: false, error: 'PASSWORD_TOO_SHORT' };
-  try {
-    await (await getAuth()).api.setPassword({ body: { newPassword: password }, headers: await headers() });
   } catch (e) {
     return { ok: false, error: authErrorCode(e) };
   }

@@ -37,14 +37,12 @@ export function watchErrors(page: Page): string[] {
 
 /** Registers, confirms the email and leaves the user signed in, in a fresh browser context. */
 export async function signUp(browser: Browser, email: string, nick: string): Promise<Page> {
+  // Real players sign up on web.if.ua; the tests use this game's own auth API (E2E_LOCAL_AUTH).
   const page = await (await browser.newContext()).newPage();
-  await page.goto('/uk/register');
-  await page.fill('input[name=nickname]', nick);
-  await page.fill('input[name=email]', email);
-  await page.fill('input[name=password]', PASSWORD);
-  await page.fill('input[name=password2]', PASSWORD);
-  await page.click('button.btn-primary');
-  await expect(page.locator('.notice')).toBeVisible();
+  const res = await page.request.post('/api/auth/sign-up/email', {
+    data: { email, password: PASSWORD, name: nick, nickname: nick, callbackURL: '/uk/profile' },
+  });
+  expect(res.ok()).toBe(true);
   await page.goto(await verificationLink(email));
   await expect(page).toHaveURL(/\/uk\/profile/);
   return page;
@@ -60,11 +58,8 @@ export async function signInAdmin(browser: Browser, email: string): Promise<Page
 
 export async function signIn(browser: Browser, email: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
-  await page.goto('/uk/login');
-  await page.fill('input[name=email]', email);
-  await page.fill('input[name=password]', PASSWORD);
-  await page.click('button.btn-primary');
-  await Promise.race([page.waitForURL((u) => !u.pathname.endsWith('/login')), page.locator('.form-error').waitFor()]);
+  const res = await page.request.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } });
+  await page.goto(res.ok() ? '/uk' : '/uk/login');
   return page;
 }
 
