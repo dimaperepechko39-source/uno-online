@@ -101,6 +101,8 @@ export interface ServerToClient {
   'game:events': (events: GameEvent[]) => void;
   'chat:message': (message: ChatMessage) => void;
   'chat:deleted': (id: number) => void;
+  /** Players with the home page open (unique accounts). */
+  'chat:online': (count: number) => void;
 }
 
 export interface ChatMessage {
@@ -108,6 +110,10 @@ export interface ChatMessage {
   userId: string;
   nickname: string;
   image: string | null;
+  role: 'user' | 'moderator' | 'admin';
+  rating: number;
+  /** The author linked a Twitch account. */
+  twitch: boolean;
   text: string;
   at: number;
   deleted: boolean;

@@ -48,6 +48,17 @@ export async function attachRealtime(httpServer: HttpServer) {
   const overlay = io.of('/overlay') as unknown as import('socket.io').Namespace<object, ServerToOverlay>;
   const manager = new RoomManager(io, overlay);
 
+  // "N online" in the home chat: unique accounts with the chat open, sent at most twice a second.
+  let onlineTimer: ReturnType<typeof setTimeout> | null = null;
+  const broadcastChatOnline = async () => {
+    if (onlineTimer) return;
+    onlineTimer = setTimeout(async () => {
+      onlineTimer = null;
+      const sockets = await io.in(CHAT_CHANNEL).fetchSockets();
+      io.to(CHAT_CHANNEL).emit('chat:online', new Set(sockets.map((x) => x.data.userId)).size);
+    }, 500);
+  };
+
   // Only signed-in, not banned users; the session cookie comes with the handshake.
   io.use(async (socket, next) => {
     try {
@@ -183,6 +194,7 @@ export async function attachRealtime(httpServer: HttpServer) {
     socket.on('chat:join', async (ack) => {
       if (typeof ack !== 'function') return;
       socket.join(CHAT_CHANNEL);
+      void broadcastChatOnline();
       try {
         ack({ messages: await chatHistory(), canModerate: socket.data.staff });
       } catch (e) {
@@ -203,7 +215,7 @@ export async function attachRealtime(httpServer: HttpServer) {
         const clean = censor(text, filter);
         if (clean.found && filter.mode === 'block') return ack({ ok: false, error: 'BAD_WORDS' });
         chatAt.set(userId, Date.now());
-        const msg = await addChatMessage(manager.profileOf(userId), clean.text);
+        const msg = await addChatMessage(userId, clean.text);
         io.to(CHAT_CHANNEL).emit('chat:message', msg);
         ack({ ok: true });
       }),
@@ -236,6 +248,7 @@ export async function attachRealtime(httpServer: HttpServer) {
     socket.on('disconnect', () => {
       if (sentDemo) manager.relayDemo(userId, null);
       manager.disconnected(userId);
+      void broadcastChatOnline();
     });
   });
 

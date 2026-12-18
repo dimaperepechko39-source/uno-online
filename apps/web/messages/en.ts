@@ -382,7 +382,7 @@ const en: typeof uk = {
   },
   chat: {
     title: 'General chat',
-    placeholder: 'Message…',
+    placeholder: 'Write… (Enter sends)',
     send: 'Send',
     loginToWrite: 'Sign in to write in the chat.',
     empty: 'It is quiet here. Write first!',
@@ -391,6 +391,13 @@ const en: typeof uk = {
     today: 'Today',
     yesterday: 'Yesterday',
     newMessages: 'New messages',
+    online: 'online now',
+    emoji: 'Emoji',
+    ignore: 'Hide this player’s messages (only for you)',
+    unignore: 'Show this player again',
+    ignoredText: 'hidden by you',
+    badgeTwitch: 'Twitch linked',
+    badgeRating: 'Rating',
     errors: {
       TOO_FAST: 'Not so fast: one message every 3 seconds.',
       TOO_LONG: 'Message too long (300 characters at most).',

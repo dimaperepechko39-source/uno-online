@@ -4,11 +4,15 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { getSocket } from '@/lib/realtime/client';
 import { CHAT_MAX_LENGTH, type ChatMessage } from '@/lib/realtime/protocol';
 import type { Locale, Messages } from '@/lib/i18n';
-import { Avatar } from './Avatar';
 
-/** Messages from one player less than 5 minutes apart are shown as one group. */
-const GROUP_GAP_MS = 5 * 60_000;
-const NICK_COLORS = ['red', 'blue', 'green', 'yellow'] as const;
+const NICK_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'cyan', 'orange', 'pink'] as const;
+const EMOJIS = [
+  '😀', '😁', '😂', '🤣', '😊', '😍', '😎', '🤔', '😏', '😅', '😉', '😜',
+  '😢', '😭', '😡', '🤯', '😱', '🥳', '😴', '🙄', '🤝', '👍', '👎', '👏',
+  '🙏', '💪', '👋', '✌️', '🔥', '❤️', '💔', '⭐', '🎉', '🏆', '🃏', '🎲',
+  '🟥', '🟦', '🟩', '🟨', '➕', '🔄', '⛔', '💯', '⏰', '☕', '🍕', '🍺',
+];
+const IGNORE_KEY = 'uno:chat-ignore';
 
 function nickColor(id: string) {
   let h = 0;
@@ -21,17 +25,34 @@ function dayKey(at: number) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-/** General chat on the home page (signed-in players). */
+const TwitchIcon = () => (
+  <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+    <path fill="currentColor" d="M4 2 2.5 6v14h5v3h3l3-3h4l4.5-4.5V2H4zm15 12.5L16.5 17h-4L10 19.5V17H6V4h13v10.5zM15 7h2v5h-2V7zm-5 0h2v5h-2V7z" />
+  </svg>
+);
+
+/** General chat on the home page (signed-in players): one line per message, like a stream chat. */
 export function ChatBox({ m, locale, meId }: { m: Messages; locale: Locale; meId: string }) {
   const c = m.chat;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [canModerate, setCanModerate] = useState(false);
+  const [online, setOnline] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [unseen, setUnseen] = useState(0);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [ignored, setIgnored] = useState<string[]>([]);
   const list = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+
+  useEffect(() => {
+    try {
+      setIgnored(JSON.parse(localStorage.getItem(IGNORE_KEY) ?? '[]'));
+    } catch {}
+  }, []);
 
   useEffect(() => {
     const socket = getSocket();
@@ -50,12 +71,29 @@ export function ChatBox({ m, locale, meId }: { m: Messages; locale: Locale; meId
     socket.on('connect', join);
     socket.on('chat:message', onMessage);
     socket.on('chat:deleted', onDeleted);
+    socket.on('chat:online', setOnline);
     return () => {
       socket.off('connect', join);
       socket.off('chat:message', onMessage);
       socket.off('chat:deleted', onDeleted);
+      socket.off('chat:online', setOnline);
     };
   }, [meId]);
+
+  // Close the emoji picker on an outside click or Esc.
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!picker.current?.contains(e.target as Node)) setEmojiOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setEmojiOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [emojiOpen]);
 
   const toBottom = (smooth = false) => {
     const el = list.current;
@@ -68,7 +106,7 @@ export function ChatBox({ m, locale, meId }: { m: Messages; locale: Locale; meId
   // Keep the newest message in view unless the reader scrolled up.
   useEffect(() => {
     if (stick.current) toBottom();
-  }, [messages]);
+  }, [messages, ignored]);
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,20 +125,40 @@ export function ChatBox({ m, locale, meId }: { m: Messages; locale: Locale; meId
     });
   };
 
+  const insertEmoji = (emoji: string) => {
+    const el = input.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    const next = (text.slice(0, start) + emoji + text.slice(end)).slice(0, CHAT_MAX_LENGTH);
+    setText(next);
+    requestAnimationFrame(() => {
+      el?.focus();
+      const pos = Math.min(start + emoji.length, next.length);
+      el?.setSelectionRange(pos, pos);
+    });
+  };
+
+  const toggleIgnore = (userId: string) => {
+    const next = ignored.includes(userId) ? ignored.filter((x) => x !== userId) : [...ignored, userId];
+    setIgnored(next);
+    localStorage.setItem(IGNORE_KEY, JSON.stringify(next));
+  };
+
   const tag = locale === 'uk' ? 'uk-UA' : 'en-GB';
   const time = new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit' });
-  const date = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long' });
-  const today = dayKey(Date.now());
-  const yesterday = dayKey(Date.now() - 86_400_000);
-  const dayLabel = (at: number) => {
-    const k = dayKey(at);
-    return k === today ? c.today : k === yesterday ? c.yesterday : date.format(at);
-  };
+  const date = new Intl.DateTimeFormat(tag, { day: '2-digit', month: '2-digit', year: 'numeric' });
   const left = CHAT_MAX_LENGTH - text.length;
 
   return (
     <section className="panel chat">
-      <h2>{c.title}</h2>
+      <header className="chat-head">
+        <h2>{c.title}</h2>
+        {online !== null && (
+          <span className="chat-online">
+            <i aria-hidden="true" /> {online} {c.online}
+          </span>
+        )}
+      </header>
       <div className="chat-window">
         <div
           className="chat-list"
@@ -117,47 +175,66 @@ export function ChatBox({ m, locale, meId }: { m: Messages; locale: Locale; meId
           {messages.map((msg, i) => {
             const prev = messages[i - 1];
             const newDay = !prev || dayKey(prev.at) !== dayKey(msg.at);
-            const first = newDay || prev.userId !== msg.userId || msg.at - prev.at > GROUP_GAP_MS;
-            const mine = msg.userId === meId;
+            const muted = ignored.includes(msg.userId);
             return (
               <Fragment key={msg.id}>
                 {newDay && (
                   <div className="chat-day">
-                    <span>{dayLabel(msg.at)}</span>
+                    <span>{date.format(msg.at)}</span>
                   </div>
                 )}
-                <div className={`chat-msg${mine ? ' mine' : ''}${first ? ' first' : ''}`}>
-                  {!mine && (
-                    <div className="chat-ava">{first && <Avatar src={msg.image} name={msg.nickname} size={34} />}</div>
+                <div className={`chat-msg${msg.userId === meId ? ' mine' : ''}`}>
+                  <span className="chat-time">{time.format(msg.at)}</span>{' '}
+                  <a
+                    href={`/${locale}/player/${encodeURIComponent(msg.nickname)}`}
+                    className={`chat-nick c-${nickColor(msg.userId)}`}
+                  >
+                    {msg.nickname}
+                  </a>
+                  {msg.twitch && (
+                    <span className="chat-badge twitch" title={c.badgeTwitch}>
+                      <TwitchIcon />
+                    </span>
                   )}
-                  <div className={`chat-bubble${msg.deleted ? ' deleted' : ''}`}>
-                    {first && !mine && (
-                      <a
-                        href={`/${locale}/player/${encodeURIComponent(msg.nickname)}`}
-                        className={`chat-nick c-${nickColor(msg.userId)}`}
+                  {msg.role !== 'user' && (
+                    <span className={`chat-badge chat-staff${msg.role === 'admin' ? ' is-admin' : ''}`} title={m.admin.roles[msg.role]}>
+                      {msg.role === 'admin' ? '⚡' : '🛡'}
+                    </span>
+                  )}
+                  <span className="chat-badge rating" title={c.badgeRating}>
+                    ★ {msg.rating}
+                  </span>
+                  <span className="chat-colon">:</span>{' '}
+                  {msg.deleted ? (
+                    <em className="chat-text deleted">{c.deleted}</em>
+                  ) : muted ? (
+                    <em className="chat-text deleted">{c.ignoredText}</em>
+                  ) : (
+                    <span className="chat-text">{msg.text}</span>
+                  )}
+                  <span className="chat-actions">
+                    {msg.userId !== meId && (
+                      <button
+                        type="button"
+                        title={muted ? c.unignore : c.ignore}
+                        aria-label={`${muted ? c.unignore : c.ignore}: ${msg.nickname}`}
+                        onClick={() => toggleIgnore(msg.userId)}
                       >
-                        {msg.nickname}
-                      </a>
+                        {muted ? '🔈' : '🔇'}
+                      </button>
                     )}
-                    <span className="chat-text">{msg.deleted ? c.deleted : msg.text}</span>
-                    <span className="chat-time">{time.format(msg.at)}</span>
-                  </div>
-                  {canModerate && !msg.deleted && (
-                    <button
-                      type="button"
-                      className="chat-del"
-                      title={c.delete}
-                      aria-label={`${c.delete}: ${msg.nickname}`}
-                      onClick={() => getSocket().emit('chat:delete', msg.id)}
-                    >
-                      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-                        <path
-                          fill="currentColor"
-                          d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"
-                        />
-                      </svg>
-                    </button>
-                  )}
+                    {canModerate && !msg.deleted && (
+                      <button
+                        type="button"
+                        className="danger"
+                        title={c.delete}
+                        aria-label={`${c.delete}: ${msg.nickname}`}
+                        onClick={() => getSocket().emit('chat:delete', msg.id)}
+                      >
+                        🗑
+                      </button>
+                    )}
+                  </span>
                 </div>
               </Fragment>
             );
@@ -170,15 +247,39 @@ export function ChatBox({ m, locale, meId }: { m: Messages; locale: Locale; meId
         )}
       </div>
       <form className="chat-form" onSubmit={send}>
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={c.placeholder}
-          maxLength={CHAT_MAX_LENGTH}
-          aria-label={c.placeholder}
-        />
-        {left <= 50 && <span className={`chat-left${left <= 10 ? ' low' : ''}`}>{left}</span>}
-        <button className="chat-send" disabled={sending || !text.trim()} title={c.send} aria-label={c.send}>
+        <div className="chat-input">
+          <input
+            ref={input}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={c.placeholder}
+            maxLength={CHAT_MAX_LENGTH}
+            aria-label={c.placeholder}
+          />
+          {left <= 50 && <span className={`chat-left${left <= 10 ? ' low' : ''}`}>{left}</span>}
+        </div>
+        <div className="chat-emoji" ref={picker}>
+          <button
+            type="button"
+            className="chat-icon-btn"
+            title={c.emoji}
+            aria-label={c.emoji}
+            aria-expanded={emojiOpen}
+            onClick={() => setEmojiOpen((v) => !v)}
+          >
+            😀
+          </button>
+          {emojiOpen && (
+            <div className="chat-emoji-grid" role="listbox" aria-label={c.emoji}>
+              {EMOJIS.map((e) => (
+                <button key={e} type="button" onClick={() => insertEmoji(e)}>
+                  {e}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <button className="chat-icon-btn chat-send" disabled={sending || !text.trim()} title={c.send} aria-label={c.send}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path fill="currentColor" d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" />
           </svg>
