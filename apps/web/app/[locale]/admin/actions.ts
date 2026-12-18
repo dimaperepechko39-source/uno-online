@@ -27,6 +27,9 @@ import {
   type SystemSettings,
 } from '@/lib/server/settings';
 
+import { parseWordList, type ChatFilterMode } from '@/lib/chatFilter';
+import { getChatFilter, saveChatFilter } from '@/lib/server/chatFilter';
+
 export type AdminResult = { ok: boolean; error?: string } | null;
 
 async function staffOrThrow(adminOnly = false): Promise<Staff> {
@@ -296,5 +299,24 @@ export async function saveTranslationsAction(_prev: AdminResult, form: FormData)
     await audit(staff, 'settings.translations', undefined, { changed: changed.slice(0, 50), count: changed.length });
   }
   done();
+  return { ok: true };
+}
+
+// ---------- chat bad-word filter (moderators too) ----------
+
+export async function saveChatFilterAction(_prev: AdminResult, form: FormData): Promise<AdminResult> {
+  const staff = await staffOrThrow();
+  const words = parseWordList(String(form.get('words') ?? ''));
+  const allow = parseWordList(String(form.get('allow') ?? ''));
+  const mode: ChatFilterMode = form.get('mode') === 'block' ? 'block' : 'mask';
+  if (words.length > 5000 || allow.length > 2000) return { ok: false, error: 'too many words' };
+  const before = await getChatFilter();
+  await saveChatFilter({ words, allow, mode });
+  await audit(staff, 'settings.chatFilter', undefined, {
+    words: words.length,
+    allow: allow.length,
+    mode,
+    modeBefore: before.mode,
+  });
   return { ok: true };
 }

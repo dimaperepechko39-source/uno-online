@@ -7,6 +7,8 @@ import { getGameSettings } from '@/lib/server/settings';
 import { BASE_URL } from '@/lib/server/env';
 import { sendToOwnTwitchChat } from '@/lib/server/twitchChat';
 import { addChatMessage, chatHistory, deleteChatMessage } from '@/lib/server/chat';
+import { compiledChatFilter } from '@/lib/server/chatFilter';
+import { censor } from '@/lib/chatFilter';
 import { format, getMessages, isLocale } from '@/lib/i18n';
 import { CHAT_MAX_LENGTH, type ClientToServer, type ServerToClient, type ServerToOverlay } from '@/lib/realtime/protocol';
 import { overlayChannel, roomChannel, RoomManager, userChannel } from './manager';
@@ -197,8 +199,11 @@ export async function attachRealtime(httpServer: HttpServer) {
         if (text.length > CHAT_MAX_LENGTH) return ack({ ok: false, error: 'TOO_LONG' });
         const last = chatAt.get(userId) ?? 0;
         if (Date.now() - last < CHAT_GAP_MS) return ack({ ok: false, error: 'TOO_FAST' });
+        const filter = await compiledChatFilter();
+        const clean = censor(text, filter);
+        if (clean.found && filter.mode === 'block') return ack({ ok: false, error: 'BAD_WORDS' });
         chatAt.set(userId, Date.now());
-        const msg = await addChatMessage(manager.profileOf(userId), text);
+        const msg = await addChatMessage(manager.profileOf(userId), clean.text);
         io.to(CHAT_CHANNEL).emit('chat:message', msg);
         ack({ ok: true });
       }),

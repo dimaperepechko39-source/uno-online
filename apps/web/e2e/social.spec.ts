@@ -47,14 +47,19 @@ test('home chat: messages reach other players; flood limit', async ({ browser })
   const text = `Привіт від ${a.nick} <b>x</b>`;
   await A.fill('.chat-form input', text);
   await A.click('.chat-form button');
-  await expect(B.locator('.chat-list li', { hasText: text })).toBeVisible();
+  await expect(B.locator('.chat-msg', { hasText: text })).toBeVisible();
   await expect(B.locator('.chat-list b')).toHaveCount(0);
   await A.fill('.chat-form input', 'ще одне');
   await A.click('.chat-form button');
   await expect(A.locator('.chat .form-error')).toContainText('3 секунди');
   // History survives a reload.
   await B.reload();
-  await expect(B.locator('.chat-list li', { hasText: text })).toBeVisible();
+  await expect(B.locator('.chat-msg', { hasText: text })).toBeVisible();
+  // Bad words from the default list are masked; ordinary words that contain a root stay.
+  await A.waitForTimeout(3100);
+  await A.fill('.chat-form input', 'ти дебіл, а підручник ок');
+  await A.click('.chat-form button');
+  await expect(B.locator('.chat-msg', { hasText: 'підручник' })).toContainText('ти *****, а підручник ок');
   expect(errors).toEqual([]);
 });
 

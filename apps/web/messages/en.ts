@@ -387,11 +387,15 @@ const en: typeof uk = {
     empty: 'It is quiet here. Write first!',
     delete: 'Delete',
     deleted: 'Message removed by a moderator',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    newMessages: 'New messages',
     errors: {
       TOO_FAST: 'Not so fast: one message every 3 seconds.',
       TOO_LONG: 'Message too long (300 characters at most).',
       DISABLED: 'The chat is turned off.',
       BANNED: 'You cannot write in the chat.',
+      BAD_WORDS: 'The message contains banned words.',
       generic: 'Could not send.',
     },
   },
@@ -474,7 +478,7 @@ const en: typeof uk = {
   },
   admin: {
     title: 'Admin panel',
-    nav: { dashboard: 'Dashboard', users: 'Users', games: 'Games', settings: 'Game settings', system: 'System settings', logs: 'Audit log', seo: 'SEO', translations: 'Translations' },
+    nav: { dashboard: 'Dashboard', users: 'Users', games: 'Games', chat: 'Chat', settings: 'Game settings', system: 'System settings', logs: 'Audit log', seo: 'SEO', translations: 'Translations' },
     roles: { user: 'Player', moderator: 'Moderator', admin: 'Administrator' },
     dash: {
       users: 'Total users',
@@ -631,6 +635,18 @@ const en: typeof uk = {
       gscVerification: 'Google Search Console: verification code (the content value of the meta tag)',
       contactEmail: 'Email for the Contacts page',
       analyticsHint: 'Analytics only starts after the visitor agrees in the cookie banner. Conversion events: sign_up and create_room.',
+    },
+    chatFilter: {
+      title: 'Chat filter',
+      hint: 'One word per line or separated by commas. A plain entry is a root: any word containing it is hidden. An entry starting with = (=word) hides only that whole word. Latin look-alikes, digits, dots and repeated letters are recognised automatically. Exceptions are ordinary words that contain a root: a word containing an exception is never hidden.',
+      words: 'Banned words',
+      allow: 'Exceptions (never hide)',
+      mode: 'What to do with the message',
+      mask: 'Replace the word with asterisks',
+      block: 'Do not send the message',
+      test: 'Test',
+      testPlaceholder: 'Type a phrase to see the result',
+      result: 'Players will see',
     },
     translations: {
       section: 'Section',
