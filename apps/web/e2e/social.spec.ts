@@ -44,21 +44,28 @@ test('home chat: messages reach other players; flood limit', async ({ browser })
   await A.goto('/uk');
   await B.goto('/uk');
   await expect(B.locator('.chat')).toBeVisible();
+  await expect(B.locator('.chat-online')).toContainText('2');
   const text = `Привіт від ${a.nick} <b>x</b>`;
   await A.fill('.chat-form input', text);
-  await A.click('.chat-form button');
+  await A.click('.chat-send');
   await expect(B.locator('.chat-msg', { hasText: text })).toBeVisible();
   await expect(B.locator('.chat-list b')).toHaveCount(0);
   await A.fill('.chat-form input', 'ще одне');
-  await A.click('.chat-form button');
+  await A.click('.chat-send');
   await expect(A.locator('.chat .form-error')).toContainText('3 секунди');
   // History survives a reload.
   await B.reload();
   await expect(B.locator('.chat-msg', { hasText: text })).toBeVisible();
+  // Emoji picker inserts into the message.
+  await A.fill('.chat-form input', 'ок ');
+  await A.click('.chat-emoji .chat-icon-btn');
+  await A.locator('.chat-emoji-grid button', { hasText: '🔥' }).click();
+  await expect(A.locator('.chat-form input')).toHaveValue('ок 🔥');
+  await A.fill('.chat-form input', '');
   // Bad words from the default list are masked; ordinary words that contain a root stay.
   await A.waitForTimeout(3100);
   await A.fill('.chat-form input', 'ти дебіл, а підручник ок');
-  await A.click('.chat-form button');
+  await A.click('.chat-send');
   await expect(B.locator('.chat-msg', { hasText: 'підручник' })).toContainText('ти *****, а підручник ок');
   expect(errors).toEqual([]);
 });
