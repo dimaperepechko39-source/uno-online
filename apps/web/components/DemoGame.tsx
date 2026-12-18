@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   COLORS,
   applyAction,
@@ -74,6 +74,25 @@ function describe(e: GameEvent, m: Messages): string | null {
   }
 }
 
+/** Stable pseudo-random numbers from a card id, so a card keeps its tilt on the pile. */
+function hashOf(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function pileStyle(id: string): Record<string, string> {
+  const h = hashOf(id);
+  const rot = (h % 51) - 25; // -25..25 deg
+  const dx = ((h >>> 8) % 17) - 8; // -8..8 px
+  const dy = ((h >>> 16) % 13) - 6;
+  return { '--rot': `${rot}deg`, '--dx': `${dx}px`, '--dy': `${dy}px` };
+}
+
+/** How long a freshly drawn card keeps its "fly in" class. */
+const NEW_CARD_MS = 700;
+const DEAL_STEP_MS = 70;
+
 function newGame(players: number): GameState {
   const ids = [HUMAN, ...Array.from({ length: players - 1 }, (_, i) => `bot${i + 1}`)];
   return createGame({ playerIds: ids });
@@ -86,8 +105,13 @@ export function DemoGame({ locale }: { locale: Locale }) {
   const [log, setLog] = useState<{ id: number; text: string }[]>([]);
   const [colorPickFor, setColorPickFor] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(TURN_SECONDS);
+  const [dealing, setDealing] = useState(false);
   const gameRef = useRef<GameState | null>(null);
   const logId = useRef(0);
+  /** Who put each card on the pile, to fly it in from the right seat. */
+  const playedBy = useRef(new Map<string, string>());
+  /** When each card first appeared in the human hand. */
+  const seenAt = useRef(new Map<string, number>());
 
   const dispatch = useCallback(
     (action: GameAction): boolean => {
@@ -99,6 +123,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
         return false;
       }
       gameRef.current = result.state;
+      for (const e of result.events) if (e.type === 'played') playedBy.current.set(e.card.id, e.playerId);
       setGame(result.state);
       const lines = result.events
         .map((e) => describe(e, m))
@@ -113,10 +138,24 @@ export function DemoGame({ locale }: { locale: Locale }) {
   const start = useCallback((players: number) => {
     const g = newGame(players);
     gameRef.current = g;
+    playedBy.current.clear();
+    seenAt.current.clear();
+    const now = Date.now();
+    for (const c of g.players[0]!.hand) seenAt.current.set(c.id, now);
     setGame(g);
     setLog([]);
     setColorPickFor(null);
+    setDealing(true);
   }, []);
+
+  // The deal animation: cards go out one at a time around the table.
+  useEffect(() => {
+    if (!dealing || !game) return;
+    const total = game.players.length * game.config.initialHandSize;
+    const timer = setTimeout(() => setDealing(false), total * DEAL_STEP_MS + 600);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dealing]);
 
   // Random deal only on the client, so server and client HTML match.
   useEffect(() => {
@@ -129,7 +168,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
 
   // Bots move after a short pause.
   useEffect(() => {
-    if (!game || game.phase === 'finished' || !current || current === HUMAN) return;
+    if (!game || dealing || game.phase === 'finished' || !current || current === HUMAN) return;
     const timer = setTimeout(() => {
       const g = gameRef.current;
       if (!g) return;
@@ -141,7 +180,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
       dispatch(action);
     }, BOT_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [game, current, dispatch]);
+  }, [game, current, dispatch, dealing]);
 
   // Bots may catch the human who forgot to call UNO.
   useEffect(() => {
@@ -157,7 +196,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
 
   // Turn timer for the human.
   useEffect(() => {
-    if (!myTurn || !game) return;
+    if (!myTurn || !game || dealing) return;
     const deadline = Date.now() + TURN_SECONDS * 1000;
     setTimeLeft(TURN_SECONDS);
     const timer = setInterval(() => {
@@ -172,7 +211,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
     return () => clearInterval(timer);
     // Restart whenever the state changes while it is still our move.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myTurn, game?.seq, dispatch]);
+  }, [myTurn, game?.seq, dispatch, dealing]);
 
   const me = game?.players.find((p) => p.id === HUMAN);
   const hand = useMemo(() => (me ? sortHand(me.hand) : []), [me]);
@@ -181,6 +220,20 @@ export function DemoGame({ locale }: { locale: Locale }) {
   if (!game || !me) return <div className="demo loading">…</div>;
 
   const top = topCard(game);
+  const now = Date.now();
+  for (const c of me.hand) if (!seenAt.current.has(c.id)) seenAt.current.set(c.id, now);
+  const pile = game.discardPile.slice(-6);
+  const n = game.players.length;
+  const seatOf = (id: string) => game.players.findIndex((p) => p.id === id);
+  /** Where a card played by this player flies in from, relative to the pile. */
+  const flyFrom = (id: string | undefined): Record<string, string> => {
+    if (!id || id === HUMAN) return { '--from-x': '0px', '--from-y': '320px' };
+    const k = seatOf(id) - 1; // opponent index
+    const x = (k - (n - 2) / 2) * 140;
+    return { '--from-x': `${x}px`, '--from-y': '-240px' };
+  };
+  /** Deal order: one card per player per round, starting with the first bot. */
+  const dealDelay = (seat: number, index: number) => (index * n + ((seat - 1 + n) % n)) * DEAL_STEP_MS;
   const opponents = game.players.filter((p) => p.id !== HUMAN);
   const canDraw = myTurn && game.phase === 'turn';
   const canKeep = myTurn && game.phase === 'drawnCard';
@@ -240,8 +293,14 @@ export function DemoGame({ locale }: { locale: Locale }) {
                 </div>
                 <div className="opponent-name">{playerName(p.id, m)}</div>
                 <div className="mini-hand" aria-label={format(m.game.cards, { n: p.hand.length })}>
-                  {p.hand.slice(0, 10).map((c) => (
-                    <CardBack key={c.id} width={22} />
+                  {p.hand.slice(0, 10).map((c, i) => (
+                    <span
+                      key={c.id}
+                      className={dealing ? 'mini-card dealing' : 'mini-card'}
+                      style={dealing ? { animationDelay: `${dealDelay(seatOf(p.id), i)}ms` } : undefined}
+                    >
+                      <CardBack width={22} />
+                    </span>
                   ))}
                 </div>
                 <div className="count">{format(m.game.cards, { n: p.hand.length })}</div>
@@ -255,8 +314,17 @@ export function DemoGame({ locale }: { locale: Locale }) {
               <CardBack width={86} />
               <span className="deck-count">{game.drawPile.length}</span>
             </button>
-            <div className="discard">
-              <UnoCard key={top.id} card={top} width={96} className="played" title={cardName(top, m)} />
+            <div className="discard" style={{ '--table-color': COLOR_HEX[game.currentColor] } as CSSProperties}>
+              <div className={`discard-ring ${game.direction === 1 ? 'cw' : 'ccw'}`} aria-hidden="true" />
+              {pile.map((c) => (
+                <div
+                  key={c.id}
+                  className={`pile-card${c.id === top.id ? ' top' : ''}${playedBy.current.has(c.id) ? ' flown' : ''}`}
+                  style={{ ...pileStyle(c.id), ...flyFrom(playedBy.current.get(c.id)) } as CSSProperties}
+                >
+                  <UnoCard card={c} width={96} title={c.id === top.id ? cardName(c, m) : undefined} />
+                </div>
+              ))}
             </div>
             <div className="info">
               <div className="color-dot" style={{ background: COLOR_HEX[game.currentColor] }} title={m.game.activeColor} />
@@ -297,12 +365,14 @@ export function DemoGame({ locale }: { locale: Locale }) {
           </div>
 
           <div className={`hand${myTurn ? ' my-turn' : ''}`}>
-            {hand.map((c) => {
+            {hand.map((c, i) => {
               const ok = myTurn && playable.has(c.id);
+              const fresh = !dealing && now - (seenAt.current.get(c.id) ?? 0) < NEW_CARD_MS;
               return (
                 <button
                   key={c.id}
-                  className={`hand-card${ok ? ' playable' : ''}${c.id === game.drawnCardId ? ' drawn' : ''}`}
+                  style={dealing ? { animationDelay: `${dealDelay(0, i)}ms` } : undefined}
+                  className={`hand-card${ok ? ' playable' : ''}${c.id === game.drawnCardId ? ' drawn' : ''}${dealing ? ' dealing' : ''}${fresh ? ' fresh' : ''}`}
                   onClick={() => onCardClick(c)}
                   disabled={!ok}
                   aria-label={cardName(c, m)}
