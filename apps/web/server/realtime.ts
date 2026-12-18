@@ -1,0 +1,168 @@
+import type { Server as HttpServer } from 'node:http';
+import { eq } from 'drizzle-orm';
+import { Server } from 'socket.io';
+import { auth } from '@/lib/server/auth';
+import { db, schema } from '@/lib/server/db';
+import type { ClientToServer, ServerToClient, ServerToOverlay } from '@/lib/realtime/protocol';
+import { overlayChannel, roomChannel, RoomManager, userChannel } from './manager';
+
+interface SocketData {
+  userId: string;
+  roomCode: string | null;
+  /** Simple flood protection: events in the current second. */
+  bucket: { second: number; count: number };
+}
+
+const MAX_EVENTS_PER_SECOND = 15;
+
+function toHeaders(raw: Record<string, string | string[] | undefined>): Headers {
+  const h = new Headers();
+  for (const [k, v] of Object.entries(raw)) {
+    if (v === undefined) continue;
+    h.set(k, Array.isArray(v) ? v.join(', ') : v);
+  }
+  return h;
+}
+
+export async function attachRealtime(httpServer: HttpServer) {
+  const io = new Server<ClientToServer, ServerToClient, object, SocketData>(httpServer, {
+    // Leave other WebSocket upgrades (Next.js hot reload) alone.
+    destroyUpgrade: false,
+    serveClient: false,
+  });
+  const overlay = io.of('/overlay') as unknown as import('socket.io').Namespace<object, ServerToOverlay>;
+  const manager = new RoomManager(io, overlay);
+
+  // Only signed-in, not banned users; the session cookie comes with the handshake.
+  io.use(async (socket, next) => {
+    try {
+      const session = await auth.api.getSession({ headers: toHeaders(socket.handshake.headers) });
+      const user = session?.user as { id: string; nickname?: string; name: string; image?: string | null; banned?: boolean } | undefined;
+      if (!user || user.banned) return next(new Error('UNAUTHORIZED'));
+      socket.data.userId = user.id;
+      socket.data.roomCode = null;
+      socket.data.bucket = { second: 0, count: 0 };
+      manager.setProfile({ id: user.id, nickname: user.nickname ?? user.name, image: user.image ?? null });
+      next();
+    } catch (e) {
+      next(e instanceof Error ? e : new Error('UNAUTHORIZED'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    const userId = socket.data.userId;
+    socket.join(userChannel(userId));
+    manager.connected(userId);
+
+    const limited = () => {
+      const now = Math.floor(Date.now() / 1000);
+      const b = socket.data.bucket;
+      if (b.second !== now) {
+        b.second = now;
+        b.count = 0;
+      }
+      return ++b.count > MAX_EVENTS_PER_SECOND;
+    };
+    const safe =
+      <A extends unknown[]>(fn: (...args: A) => Promise<void> | void) =>
+      async (...args: A) => {
+        const ack = args[args.length - 1];
+        if (limited()) {
+          if (typeof ack === 'function') ack({ ok: false, error: 'RATE_LIMITED' });
+          return;
+        }
+        try {
+          await fn(...args);
+        } catch (e) {
+          console.error('[realtime]', e);
+          if (typeof ack === 'function') ack({ ok: false, error: 'BAD_REQUEST' });
+        }
+      };
+
+    socket.on(
+      'room:create',
+      safe(async (input, ack) => {
+        ack(await manager.create(userId, input));
+      }),
+    );
+
+    socket.on(
+      'room:join',
+      safe(async (code, ack) => {
+        const r = await manager.join(userId, code);
+        if (!r.ok) return ack(r);
+        if (socket.data.roomCode && socket.data.roomCode !== r.room.code) socket.leave(roomChannel(socket.data.roomCode));
+        socket.data.roomCode = r.room.code;
+        socket.join(roomChannel(r.room.code));
+        ack({ ok: true });
+        manager.sendState(r.room, userId);
+      }),
+    );
+
+    socket.on(
+      'room:leave',
+      safe(async (ack) => {
+        const code = socket.data.roomCode;
+        if (!code) return ack({ ok: false, error: 'NOT_IN_ROOM' });
+        const r = await manager.leave(userId, code);
+        if (r.ok) {
+          // Every tab of this user leaves the room channel.
+          const sockets = await io.in(userChannel(userId)).fetchSockets();
+          for (const s of sockets) s.leave(roomChannel(code));
+          socket.data.roomCode = null;
+        }
+        ack(r);
+      }),
+    );
+
+    socket.on(
+      'room:ready',
+      safe(async (ready) => {
+        if (socket.data.roomCode) await manager.setReady(userId, socket.data.roomCode, ready);
+      }),
+    );
+
+    socket.on(
+      'room:kick',
+      safe(async (target) => {
+        if (socket.data.roomCode) await manager.kick(userId, socket.data.roomCode, String(target));
+      }),
+    );
+
+    socket.on(
+      'room:start',
+      safe(async (ack) => {
+        if (!socket.data.roomCode) return ack({ ok: false, error: 'NOT_IN_ROOM' });
+        ack(await manager.start(userId, socket.data.roomCode));
+      }),
+    );
+
+    socket.on(
+      'game:action',
+      safe(async (input, ack) => {
+        if (!socket.data.roomCode) return ack({ ok: false, error: 'NOT_IN_ROOM' });
+        ack(await manager.act(userId, socket.data.roomCode, input?.action, input?.seq));
+      }),
+    );
+
+    socket.on('disconnect', () => manager.disconnected(userId));
+  });
+
+  // OBS overlay: no login in OBS, the secret token in the link identifies the streamer.
+  overlay.use(async (socket, next) => {
+    const token = socket.handshake.auth?.token;
+    if (typeof token !== 'string' || token.length < 20) return next(new Error('UNAUTHORIZED'));
+    const [user] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.overlayToken, token)).limit(1);
+    if (!user) return next(new Error('UNAUTHORIZED'));
+    (socket.data as { userId?: string }).userId = user.id;
+    next();
+  });
+  overlay.on('connection', (socket) => {
+    const userId = (socket.data as { userId: string }).userId;
+    socket.join(overlayChannel(userId));
+    socket.emit('overlay:state', manager.overlayStateFor(userId));
+  });
+
+  await manager.restore();
+  return io;
+}

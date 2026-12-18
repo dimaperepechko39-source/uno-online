@@ -2,11 +2,14 @@ import type { Metadata } from 'next';
 import { eq } from 'drizzle-orm';
 import { Avatar } from '@/components/Avatar';
 import { LinkProvider } from '@/components/LinkProvider';
+import { OverlayLink } from '@/components/OverlayLink';
 import { ProfileForms } from '@/components/ProfileForms';
+import { RecentGames, StatsBlock } from '@/components/StatsBlock';
 import { format, getLocale, getMessages } from '@/lib/i18n';
 import { db, schema } from '@/lib/server/db';
 import { googleConfigured, twitchConfigured } from '@/lib/server/env';
 import { requireSession } from '@/lib/server/session';
+import { getRecentGames, getUserStats } from '@/lib/server/stats';
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -28,9 +31,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
     twitchConfigured && !linked.has('twitch') ? ('twitch' as const) : null,
   ].filter((x) => x !== null);
 
-  // Match statistics arrive with online games (stage 3).
-  const stats = { played: 0, wins: 0, losses: 0 };
-  const winRate = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
+  const [stats, recent] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 10)]);
 
   return (
     <div className="profile">
@@ -46,26 +47,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
 
       <section className="panel">
         <h2>{p.stats}</h2>
-        <div className="stats">
-          <div>
-            <strong>{stats.played}</strong>
-            <span>{p.played}</span>
-          </div>
-          <div>
-            <strong>{stats.wins}</strong>
-            <span>{p.wins}</span>
-          </div>
-          <div>
-            <strong>{stats.losses}</strong>
-            <span>{p.losses}</span>
-          </div>
-          <div>
-            <strong>{winRate}%</strong>
-            <span>{p.winRate}</span>
-          </div>
-        </div>
+        <StatsBlock m={m} stats={stats} />
         <h3>{p.history}</h3>
-        <p className="muted">{p.noGames}</p>
+        <RecentGames m={m} games={recent} locale={locale} />
       </section>
 
       <section className="panel">
@@ -81,6 +65,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
           ))}
         </div>
       </section>
+
+      <OverlayLink m={m} token={user.overlayToken} />
 
       <ProfileForms
         m={m}

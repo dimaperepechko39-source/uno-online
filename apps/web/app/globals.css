@@ -1143,3 +1143,278 @@ button {
     font-size: 0.85rem;
   }
 }
+
+/* ---------- rooms, lobby, dashboard ---------- */
+
+.form select,
+.row input,
+.code-input {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.code-input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.radio-row {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.radio-row legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.dashboard {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.dash-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.room-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.history {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.history .win {
+  color: #7ee08a;
+  font-weight: 700;
+}
+
+.history .loss {
+  color: #ff8a8a;
+  font-weight: 700;
+}
+
+.lobby {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lobby-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.lobby-head h1 {
+  margin: 0;
+}
+
+.lobby-head p {
+  margin: 4px 0 0;
+}
+
+.room-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 8px 18px;
+}
+
+.room-code strong {
+  font-size: 1.8rem;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+}
+
+.invite .row {
+  margin-top: 6px;
+}
+
+.lobby-players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.lobby-players li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.lobby-players li.offline,
+.opponent.offline {
+  opacity: 0.6;
+}
+
+.lobby-players li.empty {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+.empty-seat {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.lobby-name {
+  flex: 1;
+}
+
+.tag {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #222;
+  font-weight: 700;
+}
+
+.ready-tag {
+  font-size: 0.8rem;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--muted);
+}
+
+.ready-tag.on {
+  background: var(--green);
+  color: #fff;
+}
+
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: -8px auto 12px;
+  max-width: 600px;
+  text-align: center;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #b4561d;
+}
+
+.wide-input {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 760px) {
+  .dash-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- OBS overlay ---------- */
+
+.overlay-body {
+  background: transparent !important;
+  min-height: 0;
+}
+
+.overlay-body main {
+  max-width: none;
+}
+
+.overlay-mode {
+  padding: 12px;
+}
+
+.overlay-mode .table-wrap {
+  grid-template-columns: 1fr;
+}
+
+.overlay-mode .hand .hand-card {
+  margin: 0 -18px;
+}
+
+.overlay-me {
+  width: 100%;
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.overlay-wait {
+  font: 600 1.2rem system-ui, sans-serif;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+  padding: 20px;
+}
+
+.overlay-winner {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  padding: 16px 28px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--accent);
+  font-size: 2rem;
+  font-weight: 900;
+  animation: pop 0.3s ease-out;
+}

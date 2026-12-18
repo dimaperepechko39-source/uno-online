@@ -89,3 +89,14 @@ export async function removeAvatar(): Promise<void> {
   await removeOldAvatar(user?.image);
   revalidatePath('/', 'layout');
 }
+
+/** Creates (or replaces) the secret OBS overlay token. */
+export async function regenerateOverlayToken(): Promise<void> {
+  const userId = await currentUserId();
+  if (!userId) return;
+  await db
+    .update(schema.users)
+    .set({ overlayToken: randomBytes(24).toString('base64url'), updatedAt: new Date() })
+    .where(eq(schema.users.id, userId));
+  revalidatePath('/', 'layout');
+}

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 /**
  * Tables used by better-auth (users, user_sessions, auth_accounts, verifications)
@@ -25,6 +25,8 @@ export const users = pgTable(
     notificationsEnabled: boolean('notifications_enabled').notNull().default(true),
     /** Hide the player's own cards on screen (for streaming). */
     streamerMode: boolean('streamer_mode').notNull().default(false),
+    /** Secret token in the personal OBS overlay link; null until generated. */
+    overlayToken: text('overlay_token').unique(),
   },
   (t) => [uniqueIndex('users_nickname_lower_idx').on(sql`lower(${t.nickname})`)],
 );
@@ -81,6 +83,93 @@ export const verifications = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('verifications_identifier_idx').on(t.identifier)],
+);
+
+export type RoomStatus = 'waiting' | 'playing' | 'closed';
+
+export const rooms = pgTable(
+  'rooms',
+  {
+    id: text('id').primaryKey(),
+    /** Short code people type to join, e.g. "K7M2QX". */
+    code: text('code').notNull().unique(),
+    name: text('name').notNull(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    maxPlayers: integer('max_players').notNull().default(4),
+    isPublic: boolean('is_public').notNull().default(false),
+    status: text('status').$type<RoomStatus>().notNull().default('waiting'),
+    currentGameId: text('current_game_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('rooms_status_idx').on(t.status, t.isPublic)],
+);
+
+export const roomPlayers = pgTable(
+  'room_players',
+  {
+    roomId: text('room_id')
+      .notNull()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ready: boolean('ready').notNull().default(false),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.userId] }), index('room_players_user_idx').on(t.userId)],
+);
+
+export type GameStatus = 'active' | 'finished' | 'aborted';
+
+export const games = pgTable(
+  'games',
+  {
+    id: text('id').primaryKey(),
+    roomId: text('room_id').references(() => rooms.id, { onDelete: 'set null' }),
+    status: text('status').$type<GameStatus>().notNull().default('active'),
+    /** Full engine state, saved after every move so a game survives a server restart. */
+    state: jsonb('state'),
+    winnerId: text('winner_id').references(() => users.id, { onDelete: 'set null' }),
+    winnerPoints: integer('winner_points'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('games_status_idx').on(t.status)],
+);
+
+export const gamePlayers = pgTable(
+  'game_players',
+  {
+    gameId: text('game_id')
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    seat: integer('seat').notNull(),
+    cardsLeft: integer('cards_left'),
+    isWinner: boolean('is_winner').notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.userId] }), index('game_players_user_idx').on(t.userId)],
+);
+
+/** Every accepted move, for history and debugging. */
+export const gameActions = pgTable(
+  'game_actions',
+  {
+    id: serial('id').primaryKey(),
+    gameId: text('game_id')
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    userId: text('user_id'),
+    action: jsonb('action').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('game_actions_game_idx').on(t.gameId, t.seq)],
 );
 
 export type User = typeof users.$inferSelect;
