@@ -6,6 +6,7 @@ import path from 'node:path';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { isCardBack } from '@/components/UnoCard';
 import { normalizeNickname, validateNickname } from '@/lib/nickname';
 import { getAuth } from '@/lib/server/auth';
 import { db, dbReady, schema } from '@/lib/server/db';
@@ -39,6 +40,7 @@ export async function updateProfile(_prev: ActionState, form: FormData): Promise
       soundEnabled: form.get('soundEnabled') === 'on',
       notificationsEnabled: form.get('notificationsEnabled') === 'on',
       streamerMode: form.get('streamerMode') === 'on',
+      ...(isCardBack(form.get('cardBack')) && { cardBack: String(form.get('cardBack')) }),
       updatedAt: new Date(),
     })
     .where(eq(schema.users.id, userId));

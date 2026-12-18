@@ -21,6 +21,7 @@ function pageDefaults(key: PageKey, lang: 'uk' | 'en', projectName: string) {
     terms: [m.pages.terms.title, m.pages.terms.description],
     register: [m.auth.registerTitle, m.pages.descriptions.register],
     demo: [m.nav.demo, m.pages.descriptions.demo],
+    rating: [m.leaderboard.title, m.pages.descriptions.rating],
   };
   const [title, description] = own[key];
   return {

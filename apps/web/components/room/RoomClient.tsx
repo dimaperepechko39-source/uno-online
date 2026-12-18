@@ -1,5 +1,6 @@
 'use client';
 
+import type { CardBackStyle } from '../UnoCard';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameEvent } from '@uno/engine';
@@ -53,7 +54,9 @@ export function RoomClient({
   m,
   feedback,
   twitch = null,
+  cardBack = 'classic',
 }: {
+  cardBack?: CardBackStyle;
   m: Messages;
   twitch?: 'ready' | 'needScope' | null;
   feedback: { sound: boolean; notify: boolean };
@@ -170,6 +173,7 @@ export function RoomClient({
           dealing={dealing}
           timeLeft={timeLeft}
           streamerMode={streamerMode}
+          cardBack={cardBack}
           onAction={onAction}
           toolbar={
             <span className="muted small">

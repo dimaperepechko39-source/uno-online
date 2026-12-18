@@ -6,10 +6,21 @@ import { overlaySocket } from '@/lib/realtime/client';
 import type { GameSnapshot, RoomSnapshot } from '@/lib/realtime/protocol';
 import { format, type Locale, type Messages } from '@/lib/i18n';
 import { Avatar } from '../Avatar';
+import type { CardBackStyle } from '../UnoCard';
 import { GameTable, useCountdown, useDealing, useEventLog, type TableState } from '../game/GameTable';
 
 /** What OBS shows: the streamer's table without their cards. */
-export function OverlayClient({ token, locale, m }: { token: string; locale: Locale; m: Messages }) {
+export function OverlayClient({
+  token,
+  locale,
+  m,
+  cardBack = 'classic',
+}: {
+  token: string;
+  locale: Locale;
+  m: Messages;
+  cardBack?: CardBackStyle;
+}) {
   const [game, setGame] = useState<GameSnapshot | null>(null);
   const [offset, setOffset] = useState(0);
   const [denied, setDenied] = useState(false);
@@ -84,6 +95,7 @@ export function OverlayClient({ token, locale, m }: { token: string; locale: Loc
         playedBy={events.playedBy}
         dealing={dealing}
         timeLeft={timeLeft}
+        cardBack={cardBack}
         overlay
       />
     </FitToScreen>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { RoomClient } from '@/components/room/RoomClient';
+import { isCardBack } from '@/components/UnoCard';
 import { getLocale, getMessages } from '@/lib/i18n';
 import { requireSession } from '@/lib/server/session';
 import { getGameSettings } from '@/lib/server/settings';
@@ -11,7 +12,7 @@ export default async function RoomPage({ params }: { params: Promise<{ locale: s
   const { locale: raw, code } = await params;
   const locale = getLocale(raw);
   const session = await requireSession(locale);
-  const user = session.user as { id: string; streamerMode?: boolean; soundEnabled?: boolean; notificationsEnabled?: boolean };
+  const user = session.user as { id: string; cardBack?: string; streamerMode?: boolean; soundEnabled?: boolean; notificationsEnabled?: boolean };
   const settings = await getGameSettings();
   const feedback = {
     sound: settings.soundsEnabled && user.soundEnabled !== false,
@@ -26,6 +27,7 @@ export default async function RoomPage({ params }: { params: Promise<{ locale: s
       streamerMode={Boolean(user.streamerMode)}
       feedback={feedback}
       twitch={await twitchChatStatus(user.id)}
+      cardBack={isCardBack(user.cardBack) ? user.cardBack : 'classic'}
     />
   );
 }

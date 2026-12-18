@@ -7,7 +7,7 @@ import type { ClientAction } from '@/lib/realtime/protocol';
 import { cardName } from '@/lib/cardName';
 import { format, type Messages } from '@/lib/i18n';
 import { Avatar } from '../Avatar';
-import { CardBack, COLOR_HEX, UnoCard } from '../UnoCard';
+import { CardBack, COLOR_HEX, UnoCard, type CardBackStyle } from '../UnoCard';
 
 export interface TableSeat {
   id: string;
@@ -174,6 +174,8 @@ export interface GameTableProps {
   finalCounts?: Record<string, number> | null;
   /** Sounds and "your turn" notifications (player and admin settings). */
   feedback?: { sound: boolean; notify: boolean };
+  /** The viewer's card back design. */
+  cardBack?: CardBackStyle;
 }
 
 export function GameTable({
@@ -191,6 +193,7 @@ export function GameTable({
   resultActions,
   finalCounts,
   feedback = { sound: false, notify: false },
+  cardBack = 'classic',
 }: GameTableProps) {
   const [colorPickFor, setColorPickFor] = useState<string | null>(null);
   const seenAt = useRef(new Map<string, number>());
@@ -298,7 +301,7 @@ export function GameTable({
                       className={dealing ? 'mini-card dealing' : 'mini-card'}
                       style={dealing ? { animationDelay: `${dealDelay(k, i)}ms` } : undefined}
                     >
-                      <CardBack width={22} />
+                      <CardBack width={22} variant={cardBack} />
                     </span>
                   ))}
                 </div>
@@ -313,7 +316,7 @@ export function GameTable({
 
           <div className="center">
             <button className="deck" onClick={() => canDraw && act({ type: 'draw' })} disabled={!canDraw} aria-label={m.game.draw}>
-              <CardBack width={86} />
+              <CardBack width={86} variant={cardBack} />
               <span className="deck-count">{t.drawPileCount}</span>
             </button>
             <div className="discard" style={{ '--table-color': COLOR_HEX[t.currentColor] } as CSSProperties}>
@@ -378,7 +381,7 @@ export function GameTable({
               if (!card) {
                 return (
                   <span key={key} className="hand-card">
-                    <CardBack width={70} />
+                    <CardBack width={70} variant={cardBack} />
                   </span>
                 );
               }
@@ -398,7 +401,7 @@ export function GameTable({
                   </span>
                   {streamerMode && (
                     <span className="back">
-                      <CardBack width={84} />
+                      <CardBack width={84} variant={cardBack} />
                     </span>
                   )}
                 </button>

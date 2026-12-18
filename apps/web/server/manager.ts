@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { ratingChanges } from '@/lib/rating';
 import type { Server } from 'socket.io';
 import {
   applyAction,
@@ -142,6 +143,11 @@ export class RoomManager {
     for (const r of rows) this.profiles.set(r.id, r);
   }
 
+  /** Name and avatar as the game server knows them (for chat). */
+  profileOf(id: string): PlayerInfo {
+    return this.profile(id);
+  }
+
   private profile(id: string): PlayerInfo {
     return this.profiles.get(id) ?? { id, nickname: '?', image: null };
   }
@@ -260,6 +266,16 @@ export class RoomManager {
       this.overlay.to(overlayChannel(p.id)).emit('overlay:state', this.gameSnapshot(room, p.id, true));
       if (events.length) this.overlay.to(overlayChannel(p.id)).emit('game:events', events);
     }
+  }
+
+  // ---------- presence (friends list) ----------
+
+  /** Whether the player is connected, and the room they sit in (if any). */
+  presence(userId: string): { online: boolean; roomCode: string | null; playing: boolean } {
+    for (const room of this.rooms.values()) {
+      if (room.members.has(userId)) return { online: this.online.has(userId), roomCode: room.code, playing: room.status === 'playing' };
+    }
+    return { online: this.online.has(userId), roomCode: null, playing: false };
   }
 
   // ---------- demo vs bots on the OBS overlay ----------
@@ -494,11 +510,18 @@ export class RoomManager {
       .update(schema.games)
       .set({ status: 'finished', winnerId: state.winnerId, winnerPoints: state.winnerPoints, finishedAt: new Date(), state })
       .where(eq(schema.games.id, game.id));
+    const ids = state.players.map((p) => p.id);
+    const rows = await db.select({ id: schema.users.id, rating: schema.users.rating }).from(schema.users).where(inArray(schema.users.id, ids));
+    const deltas = state.winnerId
+      ? ratingChanges(new Map(rows.map((r) => [r.id, r.rating])), state.winnerId)
+      : new Map<string, number>();
     for (const p of state.players) {
+      const delta = deltas.get(p.id) ?? 0;
       await db
         .update(schema.gamePlayers)
-        .set({ cardsLeft: p.hand.length, isWinner: p.id === state.winnerId })
+        .set({ cardsLeft: p.hand.length, isWinner: p.id === state.winnerId, ratingDelta: delta })
         .where(and(eq(schema.gamePlayers.gameId, game.id), eq(schema.gamePlayers.userId, p.id)));
+      if (delta) await db.update(schema.users).set({ rating: sql`${schema.users.rating} + ${delta}` }).where(eq(schema.users.id, p.id));
     }
     await db.update(schema.rooms).set({ status: 'waiting', updatedAt: new Date() }).where(eq(schema.rooms.id, room.id));
   }

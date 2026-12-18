@@ -43,6 +43,7 @@ export async function SiteHeader({
         <Link href={`/${locale}/demo`}>{m.nav.demo}</Link>
         <Link href={`/${locale}/rules`}>{m.nav.rules}</Link>
         <Link href={`/${locale}/cards`}>{m.nav.cards}</Link>
+        <Link href={`/${locale}/rating`}>{m.nav.rating}</Link>
         {user ? (
           <span className="user-menu">
             {isStaff(user.role) && <Link href={`/${locale}/admin`}>{m.admin.title}</Link>}

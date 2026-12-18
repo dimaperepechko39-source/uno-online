@@ -75,5 +75,16 @@ test('two players play a full online game, with reload and OBS overlay', async (
   // The match is in the profile statistics.
   await B.goto('/uk/profile');
   await expect(B.locator('.stats')).toContainText('1');
+
+  // Rating: the winner went up, the loser down, both are in the table.
+  await B.goto('/uk/rating');
+  const rowA = B.locator('.leader-table tr', { hasText: a.nick });
+  const rowB = B.locator('.leader-table tr', { hasText: b.nick });
+  await expect(rowA).toBeVisible();
+  await expect(rowB).toBeVisible();
+  const ra = Number(await rowA.locator('.leader-rating').innerText());
+  const rb = Number(await rowB.locator('.leader-rating').innerText());
+  expect(ra + rb).toBe(2000);
+  expect(ra).not.toBe(1000);
   expect(errors).toEqual([]);
 });

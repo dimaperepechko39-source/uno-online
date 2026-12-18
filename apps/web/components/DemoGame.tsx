@@ -15,6 +15,7 @@ import {
 import { getSocket } from '@/lib/realtime/client';
 import type { ClientAction } from '@/lib/realtime/protocol';
 import { format, type Locale, type Messages } from '@/lib/i18n';
+import type { CardBackStyle } from './UnoCard';
 import { GameTable, useDealing, useEventLog, type TableState } from './game/GameTable';
 
 const HUMAN = 'you';
@@ -61,7 +62,9 @@ export function DemoGame({
   streamerMode = false,
   sound = true,
   relay = false,
+  cardBack = 'classic',
 }: {
+  cardBack?: CardBackStyle;
   locale: Locale;
   m: Messages;
   streamerMode?: boolean;
@@ -202,6 +205,7 @@ export function DemoGame({
       dealing={dealing}
       timeLeft={myTurn ? timeLeft : null}
       streamerMode={streamerMode}
+      cardBack={cardBack}
       onAction={onAction}
       toolbar={
         <>

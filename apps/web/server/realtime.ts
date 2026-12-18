@@ -6,8 +6,9 @@ import { db, schema } from '@/lib/server/db';
 import { getGameSettings } from '@/lib/server/settings';
 import { BASE_URL } from '@/lib/server/env';
 import { sendToOwnTwitchChat } from '@/lib/server/twitchChat';
+import { addChatMessage, chatHistory, deleteChatMessage } from '@/lib/server/chat';
 import { format, getMessages, isLocale } from '@/lib/i18n';
-import type { ClientToServer, ServerToClient, ServerToOverlay } from '@/lib/realtime/protocol';
+import { CHAT_MAX_LENGTH, type ClientToServer, type ServerToClient, type ServerToOverlay } from '@/lib/realtime/protocol';
 import { overlayChannel, roomChannel, RoomManager, userChannel } from './manager';
 
 interface SocketData {
@@ -22,6 +23,10 @@ const MAX_EVENTS_PER_SECOND = 15;
 /** One Twitch chat invite per streamer per 30 s. */
 const TWITCH_INVITE_GAP_MS = 30_000;
 const twitchInviteAt = new Map<string, number>();
+const CHAT_CHANNEL = 'chat';
+/** One chat message per player per 3 s. */
+const CHAT_GAP_MS = 3_000;
+const chatAt = new Map<string, number>();
 
 function toHeaders(raw: Record<string, string | string[] | undefined>): Headers {
   const h = new Headers();
@@ -169,6 +174,41 @@ export async function attachRealtime(httpServer: HttpServer) {
         const r = await sendToOwnTwitchChat(userId, text);
         if (!r.ok) twitchInviteAt.delete(userId);
         ack(r);
+      }),
+    );
+
+    // ---------- general chat on the home page ----------
+    socket.on('chat:join', async (ack) => {
+      if (typeof ack !== 'function') return;
+      socket.join(CHAT_CHANNEL);
+      try {
+        ack({ messages: await chatHistory(), canModerate: socket.data.staff });
+      } catch (e) {
+        manager.recordError('chat history failed', { userId, error: String(e) });
+        ack({ messages: [], canModerate: socket.data.staff });
+      }
+    });
+
+    socket.on(
+      'chat:send',
+      safe(async (raw, ack) => {
+        const text = String(raw ?? '').replace(/\s+/g, ' ').trim();
+        if (!text) return ack({ ok: false, error: 'BAD_REQUEST' });
+        if (text.length > CHAT_MAX_LENGTH) return ack({ ok: false, error: 'TOO_LONG' });
+        const last = chatAt.get(userId) ?? 0;
+        if (Date.now() - last < CHAT_GAP_MS) return ack({ ok: false, error: 'TOO_FAST' });
+        chatAt.set(userId, Date.now());
+        const msg = await addChatMessage(manager.profileOf(userId), text);
+        io.to(CHAT_CHANNEL).emit('chat:message', msg);
+        ack({ ok: true });
+      }),
+    );
+
+    socket.on(
+      'chat:delete',
+      safe(async (id) => {
+        if (!socket.data.staff || typeof id !== 'number') return;
+        if (await deleteChatMessage(id, userId)) io.to(CHAT_CHANNEL).emit('chat:deleted', id);
       }),
     );
 

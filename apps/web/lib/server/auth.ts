@@ -90,6 +90,8 @@ function buildAuth(providers: Providers) {
       soundEnabled: { type: 'boolean', required: false, input: false, defaultValue: true },
       notificationsEnabled: { type: 'boolean', required: false, input: false, defaultValue: true },
       streamerMode: { type: 'boolean', required: false, input: false, defaultValue: false },
+      cardBack: { type: 'string', required: false, input: false, defaultValue: 'classic' },
+      rating: { type: 'number', required: false, input: false, defaultValue: 1000 },
     },
   },
   session: { modelName: 'user_sessions' },

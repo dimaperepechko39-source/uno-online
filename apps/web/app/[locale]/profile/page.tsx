@@ -4,6 +4,8 @@ import { Avatar } from '@/components/Avatar';
 import { OverlayLink } from '@/components/OverlayLink';
 import { ProfileForms } from '@/components/ProfileForms';
 import { SignInMethods } from '@/components/SignInMethods';
+import { FriendsPanel } from '@/components/FriendsPanel';
+import { getFriends } from '@/lib/server/friends';
 import { RecentGames, StatsBlock } from '@/components/StatsBlock';
 import { format, getLocale, getMessages } from '@/lib/i18n';
 import { db, schema } from '@/lib/server/db';
@@ -37,7 +39,7 @@ export default async function ProfilePage({
   const methods = accounts.map((a) => ({ id: a.providerId, accountId: a.id }));
   const linkError = (await searchParams).error ?? null;
 
-  const [stats, recent] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 10)]);
+  const [stats, recent, friends] = await Promise.all([getUserStats(user.id), getRecentGames(user.id, 10), getFriends(user.id)]);
 
   return (
     <div className="profile">
@@ -58,6 +60,8 @@ export default async function ProfilePage({
         <RecentGames m={m} games={recent} locale={locale} />
       </section>
 
+      <FriendsPanel view={friends} m={m} locale={locale} />
+
       <SignInMethods
         m={m}
         locale={locale}
@@ -77,6 +81,7 @@ export default async function ProfilePage({
           soundEnabled: user.soundEnabled,
           notificationsEnabled: user.notificationsEnabled,
           streamerMode: user.streamerMode,
+          cardBack: user.cardBack,
         }}
       />
     </div>

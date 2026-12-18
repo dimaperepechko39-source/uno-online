@@ -963,7 +963,9 @@ button {
 }
 
 .form input:not([type='checkbox']),
-.avatar-form input {
+.avatar-form input,
+.friend-add input,
+.chat-form input {
   font: inherit;
   padding: 10px 12px;
   border-radius: 10px;
@@ -972,6 +974,8 @@ button {
   color: var(--text);
 }
 
+.friend-add input:focus,
+.chat-form input:focus,
 .form input:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -1535,6 +1539,185 @@ button {
   color: #fff;
   text-shadow: 0 1px 3px #000;
   padding: 20px;
+}
+
+.chat-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 4px;
+  height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+}
+.chat-list li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 4px 6px;
+}
+.chat-list li.mine .chat-nick {
+  color: var(--yellow);
+}
+.chat-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat-nick {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+.chat-text {
+  overflow-wrap: anywhere;
+}
+.chat-del {
+  margin-left: 8px;
+  border: 0;
+  background: none;
+  color: #ff8a8a;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.chat-form {
+  display: flex;
+  gap: 8px;
+}
+.chat-form input {
+  flex: 1;
+}
+
+.leader-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+.leader-table th,
+.leader-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.leader-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.leader-table tr.me {
+  background: rgba(242, 196, 24, 0.08);
+}
+.leader-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.leader-player:hover {
+  text-decoration: underline;
+}
+.leader-rating {
+  font-weight: 800;
+  color: var(--yellow);
+}
+.place {
+  font-weight: 800;
+  width: 40px;
+}
+.place-1 { color: #f2c418; }
+.place-2 { color: #c9d1e8; }
+.place-3 { color: #d98e4a; }
+
+.friend-add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.friend-add input {
+  flex: 1;
+  min-width: 160px;
+}
+.friend-add .form-error {
+  width: 100%;
+}
+.friend-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 6px;
+}
+.friend-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.friend-name {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+.friend-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.presence {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #5b6488;
+  flex: none;
+}
+.presence.on {
+  background: #4ade80;
+  box-shadow: 0 0 6px #4ade80;
+}
+
+.card-backs {
+  border: 0;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.card-backs legend {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.card-back-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.card-back-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.card-back-option:has(input:checked) {
+  border-color: var(--yellow);
+  background: rgba(242, 196, 24, 0.08);
+}
+.card-back-option:has(input:focus-visible) {
+  outline: 2px solid var(--yellow);
 }
 
 .twitch-share {

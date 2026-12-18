@@ -80,6 +80,10 @@ export interface ClientToServer {
   /** Posts an invite to this room in the owner's own Twitch chat. */
   'room:twitchInvite': (locale: string, ack: (r: Ack) => void) => void;
   'game:action': (input: { action: ClientAction; seq: number }, ack: (r: Ack) => void) => void;
+  /** General chat on the home page. */
+  'chat:join': (ack: (r: { messages: ChatMessage[]; canModerate: boolean }) => void) => void;
+  'chat:send': (text: string, ack: (r: Ack) => void) => void;
+  'chat:delete': (id: number) => void;
   /** The demo vs bots runs in the browser; it reports its table for the player's own OBS overlay. */
   'demo:update': (input: DemoUpdate | null) => void;
 }
@@ -95,7 +99,21 @@ export interface ServerToClient {
   'room:kicked': () => void;
   'game:state': (game: GameSnapshot | null) => void;
   'game:events': (events: GameEvent[]) => void;
+  'chat:message': (message: ChatMessage) => void;
+  'chat:deleted': (id: number) => void;
 }
+
+export interface ChatMessage {
+  id: number;
+  userId: string;
+  nickname: string;
+  image: string | null;
+  text: string;
+  at: number;
+  deleted: boolean;
+}
+
+export const CHAT_MAX_LENGTH = 300;
 
 /** The OBS overlay: same table, never the owner's cards. */
 export interface OverlayToServer {}
