@@ -98,7 +98,7 @@ function newGame(players: number): GameState {
   return createGame({ playerIds: ids });
 }
 
-export function DemoGame({ locale }: { locale: Locale }) {
+export function DemoGame({ locale, streamerMode = false }: { locale: Locale; streamerMode?: boolean }) {
   const m = getMessages(locale);
   const [playerCount, setPlayerCount] = useState(4);
   const [game, setGame] = useState<GameState | null>(null);
@@ -270,7 +270,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
         <label>
           {m.game.players}:{' '}
           <select value={playerCount} onChange={(e) => setPlayerCount(Number(e.target.value))}>
-            {[2, 3, 4].map((n) => (
+            {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -285,7 +285,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
 
       <div className="table-wrap">
         <div className="table">
-          <div className="opponents">
+          <div className={`opponents${opponents.length > 4 ? ' many' : ''}`}>
             {opponents.map((p) => (
               <div key={p.id} className={`opponent${current === p.id ? ' active' : ''}`}>
                 <div className="avatar" aria-hidden="true">
@@ -364,7 +364,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
             )}
           </div>
 
-          <div className={`hand${myTurn ? ' my-turn' : ''}`}>
+          <div className={`hand${myTurn ? ' my-turn' : ''}${streamerMode ? ' streamer' : ''}`}>
             {hand.map((c, i) => {
               const ok = myTurn && playable.has(c.id);
               const fresh = !dealing && now - (seenAt.current.get(c.id) ?? 0) < NEW_CARD_MS;
@@ -377,7 +377,14 @@ export function DemoGame({ locale }: { locale: Locale }) {
                   disabled={!ok}
                   aria-label={cardName(c, m)}
                 >
-                  <UnoCard card={c} width={84} />
+                  <span className="face">
+                    <UnoCard card={c} width={84} />
+                  </span>
+                  {streamerMode && (
+                    <span className="back">
+                      <CardBack width={84} />
+                    </span>
+                  )}
                 </button>
               );
             })}
