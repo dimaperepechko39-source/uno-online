@@ -1096,3 +1096,50 @@ button {
 .hand.streamer.my-turn .hand-card:not(.playable) {
   opacity: 1;
 }
+
+/* Up to 9 opponents: smaller seats. */
+.opponents.many {
+  gap: 8px;
+}
+
+.opponents.many .opponent {
+  min-width: 92px;
+  padding: 6px 8px;
+}
+
+.opponents.many .avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.opponents.many .mini-card + .mini-card {
+  margin-left: -17px;
+}
+
+@media (max-width: 560px) {
+  .center {
+    gap: 8px;
+  }
+
+  .deck svg {
+    width: 62px;
+    height: 93px;
+  }
+
+  .info .small {
+    display: none;
+  }
+
+  .opponents.many .opponent {
+    min-width: 0;
+    width: calc(25% - 8px);
+  }
+
+  .opponents.many .avatar {
+    display: none;
+  }
+
+  .opponents.many .opponent-name {
+    font-size: 0.85rem;
+  }
+}

@@ -270,7 +270,7 @@ export function DemoGame({ locale, streamerMode = false }: { locale: Locale; str
         <label>
           {m.game.players}:{' '}
           <select value={playerCount} onChange={(e) => setPlayerCount(Number(e.target.value))}>
-            {[2, 3, 4].map((n) => (
+            {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -285,7 +285,7 @@ export function DemoGame({ locale, streamerMode = false }: { locale: Locale; str
 
       <div className="table-wrap">
         <div className="table">
-          <div className="opponents">
+          <div className={`opponents${opponents.length > 4 ? ' many' : ''}`}>
             {opponents.map((p) => (
               <div key={p.id} className={`opponent${current === p.id ? ' active' : ''}`}>
                 <div className="avatar" aria-hidden="true">
