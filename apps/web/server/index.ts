@@ -1,0 +1,41 @@
+/**
+ * Starts the website (Next.js) and the game server (Socket.IO) on one port.
+ *   npm run dev    -> development, with hot reload
+ *   npm start      -> production (run npm run build first)
+ */
+import { createServer } from 'node:http';
+import { parse } from 'node:url';
+
+const dev = process.argv.includes('--dev');
+if (!dev) (process.env as Record<string, string>).NODE_ENV = 'production';
+
+async function main() {
+  const { default: next } = await import('next');
+  const { dbReady } = await import('@/lib/server/db');
+  const { attachRealtime } = await import('./realtime');
+
+  const port = Number(process.env.PORT ?? 3000);
+  const hostname = process.env.HOST ?? 'localhost';
+  const app = next({ dev, hostname, port, turbopack: dev });
+  await app.prepare();
+  await dbReady();
+
+  const handle = app.getRequestHandler();
+  const upgrade = app.getUpgradeHandler();
+  const server = createServer((req, res) => {
+    void handle(req, res, parse(req.url ?? '/', true));
+  });
+  server.on('upgrade', (req, socket, head) => {
+    // Socket.IO handles its own path; everything else (hot reload) goes to Next.js.
+    if (!req.url?.startsWith('/socket.io/')) void upgrade(req, socket, head);
+  });
+  await attachRealtime(server);
+  server.listen(port, () => {
+    console.log(`\n  UNO Online ${dev ? '(development)' : ''} → http://${hostname}:${port}\n`);
+  });
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

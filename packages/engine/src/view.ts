@@ -18,6 +18,8 @@ export interface PlayerView {
   playableCardIds: string[];
   players: PublicPlayer[];
   topCard: Card;
+  /** The last few cards of the discard pile, oldest first (public information). */
+  discardTop: Card[];
   currentColor: Color;
   currentPlayerId: string;
   direction: Direction;
@@ -46,6 +48,7 @@ export function getPlayerView(state: GameState, viewerId: string): PlayerView {
     playableCardIds: playableCardIds(state, viewerId),
     players: state.players.map((p) => ({ id: p.id, cardCount: p.hand.length, unoCalled: p.unoCalled })),
     topCard: { ...topCard(state) },
+    discardTop: state.discardPile.slice(-6).map((c) => ({ ...c })),
     currentColor: state.currentColor,
     currentPlayerId: current,
     direction: state.direction,
