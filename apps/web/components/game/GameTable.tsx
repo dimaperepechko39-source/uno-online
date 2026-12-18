@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { enableNotifications, useGameFeedback } from './feedback';
 import { COLORS, type Card, type Color, type Direction, type GameEvent, type Phase } from '@uno/engine';
 import type { ClientAction } from '@/lib/realtime/protocol';
 import { cardName } from '@/lib/cardName';
@@ -171,6 +172,8 @@ export interface GameTableProps {
   resultActions?: ReactNode;
   /** Cards left per player when the game is over. */
   finalCounts?: Record<string, number> | null;
+  /** Sounds and "your turn" notifications (player and admin settings). */
+  feedback?: { sound: boolean; notify: boolean };
 }
 
 export function GameTable({
@@ -187,6 +190,7 @@ export function GameTable({
   toolbar,
   resultActions,
   finalCounts,
+  feedback = { sound: false, notify: false },
 }: GameTableProps) {
   const [colorPickFor, setColorPickFor] = useState<string | null>(null);
   const seenAt = useRef(new Map<string, number>());
@@ -198,6 +202,15 @@ export function GameTable({
   const opponents = Array.from({ length: n - 1 }, (_, i) => t.seats[(mySeat + 1 + i) % n]!);
   const nameOf = (id: string) => t.seats.find((s) => s.id === id)?.name ?? '?';
   const myTurn = !overlay && t.currentPlayerId === meId && t.phase !== 'finished';
+  useGameFeedback(overlay ? null : t, meId, dealing, {
+    ...feedback,
+    notifyTitle: m.game.notifyTitle,
+    notifyBody: m.game.notifyBody,
+  });
+  const [askNotify, setAskNotify] = useState(false);
+  useEffect(() => {
+    setAskNotify(feedback.notify && !overlay && 'Notification' in window && Notification.permission === 'default');
+  }, [feedback.notify, overlay]);
   const playable = useMemo(() => new Set(t.playableCardIds), [t.playableCardIds]);
   const hand = useMemo(() => sortHand(t.hand), [t.hand]);
 
@@ -256,6 +269,18 @@ export function GameTable({
   return (
     <div className={`demo${overlay ? ' overlay-mode' : ''}`}>
       {toolbar && <div className="demo-toolbar">{toolbar}</div>}
+      {askNotify && (
+        <button
+          type="button"
+          className="btn btn-small notify-ask"
+          onClick={async () => {
+            await enableNotifications();
+            setAskNotify(false);
+          }}
+        >
+          🔔 {m.game.notifyEnable}
+        </button>
+      )}
       <div className="table-wrap">
         <div className="table">
           <div className={`opponents${opponents.length > 4 ? ' many' : ''}`}>

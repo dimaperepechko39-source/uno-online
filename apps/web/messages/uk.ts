@@ -24,6 +24,9 @@ const uk = {
   },
   colors: { red: 'червоний', yellow: 'жовтий', green: 'зелений', blue: 'синій' },
   game: {
+    notifyTitle: 'Ваш хід!',
+    notifyBody: 'UNO Online: суперники чекають на ваш хід.',
+    notifyEnable: 'Сповіщати, коли мій хід',
     youInLog: 'Гравець (ви)',
     you: 'Ви',
     bot: 'Бот {n}',

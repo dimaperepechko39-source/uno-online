@@ -26,6 +26,9 @@ const en: typeof uk = {
   },
   colors: { red: 'red', yellow: 'yellow', green: 'green', blue: 'blue' },
   game: {
+    notifyTitle: 'Your turn!',
+    notifyBody: 'UNO Online: the others are waiting for your move.',
+    notifyEnable: 'Notify me when it is my turn',
     youInLog: 'Player (you)',
     you: 'You',
     bot: 'Bot {n}',

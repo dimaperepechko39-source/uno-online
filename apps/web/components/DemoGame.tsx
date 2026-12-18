@@ -52,7 +52,7 @@ function toTable(g: GameState, m: Messages): TableState {
 }
 
 /** Practice game against bots; everything runs in the browser. */
-export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; m: Messages; streamerMode?: boolean }) {
+export function DemoGame({ locale, m, streamerMode = false, sound = true }: { locale: Locale; m: Messages; streamerMode?: boolean; sound?: boolean }) {
   const [playerCount, setPlayerCount] = useState(4);
   const [game, setGame] = useState<GameState | null>(null);
   const [gameNo, setGameNo] = useState(0);
@@ -149,6 +149,7 @@ export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; 
 
   return (
     <GameTable
+      feedback={{ sound, notify: false }}
       m={m}
       meId={HUMAN}
       table={toTable(game, m)}

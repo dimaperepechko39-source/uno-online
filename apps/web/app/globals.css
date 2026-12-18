@@ -2166,3 +2166,8 @@ button {
     padding-left: 22px;
   }
 }
+
+.notify-ask {
+  display: block;
+  margin: 0 auto 10px;
+}

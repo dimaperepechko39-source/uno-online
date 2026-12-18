@@ -3,6 +3,7 @@ import { DemoGame } from '@/components/DemoGame';
 import { getLocale, getMessages } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/server/seo';
 import { getSession } from '@/lib/server/session';
+import { getGameSettings } from '@/lib/server/settings';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const locale = getLocale((await params).locale);
@@ -13,6 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function DemoPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = getLocale((await params).locale);
   const session = await getSession();
-  const streamerMode = Boolean((session?.user as { streamerMode?: boolean } | undefined)?.streamerMode);
-  return <DemoGame m={getMessages(locale)} locale={locale} streamerMode={streamerMode} />;
+  const user = session?.user as { streamerMode?: boolean; soundEnabled?: boolean } | undefined;
+  const settings = await getGameSettings();
+  const sound = settings.soundsEnabled && user?.soundEnabled !== false;
+  return <DemoGame m={getMessages(locale)} locale={locale} streamerMode={Boolean(user?.streamerMode)} sound={sound} />;
 }

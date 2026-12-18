@@ -51,8 +51,10 @@ export function RoomClient({
   meId,
   streamerMode,
   m,
+  feedback,
 }: {
   m: Messages;
+  feedback: { sound: boolean; notify: boolean };
   locale: Locale;
   code: string;
   meId: string;
@@ -157,6 +159,7 @@ export function RoomClient({
       <>
         {banner}
         <GameTable
+          feedback={feedback}
           m={m}
           meId={meId}
           table={table}
