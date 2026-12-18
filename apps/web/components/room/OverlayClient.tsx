@@ -60,8 +60,7 @@ export function OverlayClient({ token, locale, m }: { token: string; locale: Loc
     };
   }, [game]);
 
-  if (denied) return <div className="overlay-wait">✕</div>;
-  if (!game || !table) return <div className="overlay-wait">{m.overlay.waiting}</div>;
+  if (denied || !game || !table) return <OverlaySplash m={m} denied={denied} />;
   return (
     <GameTable
       m={m}
@@ -73,5 +72,40 @@ export function OverlayClient({ token, locale, m }: { token: string; locale: Loc
       timeLeft={timeLeft}
       overlay
     />
+  );
+}
+
+/** Shown in OBS between games instead of an empty screen. */
+function OverlaySplash({ m, denied }: { m: Messages; denied: boolean }) {
+  return (
+    <div className="overlay-splash">
+      <div className="overlay-splash-box">
+        <div className="overlay-splash-fan" aria-hidden="true">
+          <i className="c-blue" />
+          <i className="c-green" />
+          <i className="c-yellow" />
+          <i className="c-red" />
+        </div>
+        <div className="brand-word overlay-splash-word">
+          <span className="brand-uno">UNO</span>
+          <span className="brand-online">Online</span>
+        </div>
+        {denied ? (
+          <p className="overlay-splash-text">{m.overlay.denied}</p>
+        ) : (
+          <>
+            <p className="overlay-splash-text">
+              {m.overlay.waiting.replace(/…$/, '')}
+              <span className="dots" aria-hidden="true">
+                <b>.</b>
+                <b>.</b>
+                <b>.</b>
+              </span>
+            </p>
+            <p className="overlay-splash-hint">{m.overlay.waitingHint}</p>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

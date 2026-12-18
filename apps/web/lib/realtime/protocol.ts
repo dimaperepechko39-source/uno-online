@@ -74,6 +74,14 @@ export interface ClientToServer {
   'room:kick': (userId: string) => void;
   'room:start': (ack: (r: Ack) => void) => void;
   'game:action': (input: { action: ClientAction; seq: number }, ack: (r: Ack) => void) => void;
+  /** The demo vs bots runs in the browser; it reports its table for the player's own OBS overlay. */
+  'demo:update': (input: DemoUpdate | null) => void;
+}
+
+/** Demo table for the OBS overlay: the human player's view, cards already hidden. */
+export interface DemoUpdate {
+  snapshot: Omit<GameSnapshot, 'serverNow' | 'deadline'> & { msLeft: number | null };
+  events: GameEvent[];
 }
 
 export interface ServerToClient {

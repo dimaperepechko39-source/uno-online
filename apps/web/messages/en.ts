@@ -305,6 +305,8 @@ const en: typeof uk = {
     generate: 'Create link',
     regenerate: 'Create a new link',
     waiting: 'Waiting for a game…',
+    waitingHint: 'The game appears here as soon as it starts: online or a demo with bots.',
+    denied: 'This link is invalid. Create a new one in your profile.',
   },
   admin: {
     title: 'Admin panel',

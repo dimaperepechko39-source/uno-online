@@ -17,5 +17,5 @@ export default async function DemoPage({ params }: { params: Promise<{ locale: s
   const user = session?.user as { streamerMode?: boolean; soundEnabled?: boolean } | undefined;
   const settings = await getGameSettings();
   const sound = settings.soundsEnabled && user?.soundEnabled !== false;
-  return <DemoGame m={getMessages(locale)} locale={locale} streamerMode={Boolean(user?.streamerMode)} sound={sound} />;
+  return <DemoGame m={getMessages(locale)} locale={locale} streamerMode={Boolean(user?.streamerMode)} sound={sound} relay={Boolean(user)} />;
 }

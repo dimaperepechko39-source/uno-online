@@ -150,7 +150,26 @@ export async function attachRealtime(httpServer: HttpServer) {
       }),
     );
 
-    socket.on('disconnect', () => manager.disconnected(userId));
+    // Demo vs bots, for the player's own OBS overlay. Own small flood limit:
+    // bots move fast, and a dropped update is simply replaced by the next one.
+    let demoBucket = { second: 0, count: 0 };
+    let sentDemo = false;
+    socket.on('demo:update', (update) => {
+      const now = Math.floor(Date.now() / 1000);
+      if (demoBucket.second !== now) demoBucket = { second: now, count: 0 };
+      if (++demoBucket.count > 20) return;
+      try {
+        manager.relayDemo(userId, update ?? null);
+        sentDemo = update != null;
+      } catch (e) {
+        manager.recordError('demo relay failed', { userId, error: String(e) });
+      }
+    });
+
+    socket.on('disconnect', () => {
+      if (sentDemo) manager.relayDemo(userId, null);
+      manager.disconnected(userId);
+    });
   });
 
   // OBS overlay: no login in OBS, the secret token in the link identifies the streamer.

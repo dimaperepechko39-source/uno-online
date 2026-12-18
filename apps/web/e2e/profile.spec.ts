@@ -19,3 +19,26 @@ test('profile lists sign-in methods and explains link errors', async ({ browser 
   await expect(page.locator('.form-error')).toContainText('прив’язаний до іншого гравця');
   expect(errors).toEqual([]);
 });
+
+test('OBS overlay shows a splash, then the demo game without cards', async ({ browser }) => {
+  const u = uniqueUser('Obs');
+  const page = await signUp(browser, u.email, u.nick);
+  await page.goto('/uk/profile');
+  await page.click('.panel form.row button');
+  const overlayUrl = await page.locator('input.wide-input').inputValue();
+  const overlay = await (await browser.newContext()).newPage();
+  const errors = watchErrors(overlay);
+  await overlay.goto(overlayUrl);
+  await expect(overlay.locator('.overlay-splash')).toContainText('Чекаємо на гру');
+
+  await page.goto('/uk/demo');
+  await expect(overlay.locator('.table')).toBeVisible();
+  await expect(overlay.locator('.hand .face')).toHaveCount(0);
+  await expect(overlay.locator('.opponent').first()).toBeVisible();
+  await expect(overlay.getByText(u.nick).first()).toBeVisible();
+
+  // Leaving the demo brings the splash back.
+  await page.goto('/uk/profile');
+  await expect(overlay.locator('.overlay-splash')).toBeVisible();
+  expect(errors).toEqual([]);
+});

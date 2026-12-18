@@ -12,10 +12,12 @@ import {
 import { db, schema } from '@/lib/server/db';
 import { gameSettingsSync, getGameSettings } from '@/lib/server/settings';
 import {
+  MAX_ROOM_PLAYERS,
   ROOM_CODE_LENGTH,
   type ClientAction,
   type ClientToServer,
   type CreateRoomInput,
+  type DemoUpdate,
   type GameSnapshot,
   type PlayerInfo,
   type RoomError,
@@ -247,6 +249,50 @@ export class RoomManager {
     }
   }
 
+  // ---------- demo vs bots on the OBS overlay ----------
+
+  private demos = new Map<string, { snap: GameSnapshot; at: number }>();
+
+  /** True while the player sits in an online game: that one wins over the demo. */
+  private inOnlineGame(userId: string): boolean {
+    for (const room of this.rooms.values()) {
+      if (room.status === 'playing' && room.game?.state.players.some((p) => p.id === userId)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The demo runs in the browser, so its table comes from the player. It only
+   * ever reaches that player's own overlay, and the hand is cleared again here.
+   */
+  relayDemo(userId: string, update: DemoUpdate | null) {
+    if (!update) {
+      if (this.demos.delete(userId) && !this.inOnlineGame(userId)) this.overlay.to(overlayChannel(userId)).emit('overlay:state', null);
+      return;
+    }
+    const s = update.snapshot;
+    if (!s || typeof s.gameId !== 'string' || s.gameId.length > 64 || !s.view || !Array.isArray(s.players)) return;
+    if (s.players.length > MAX_ROOM_PLAYERS || JSON.stringify(update).length > 64_000) return;
+    if (this.inOnlineGame(userId)) return;
+    const me = this.profile(userId);
+    const view = { ...s.view, viewerId: s.view.viewerId, hand: [], playableCardIds: [], drawnCardId: null };
+    const snap: GameSnapshot = {
+      gameId: s.gameId,
+      view,
+      players: s.players.map((p) =>
+        p.id === view.viewerId
+          ? { id: view.viewerId, nickname: me.nickname, image: me.image }
+          : { id: String(p.id).slice(0, 40), nickname: String(p.nickname).slice(0, 40), image: null },
+      ),
+      deadline: typeof s.msLeft === 'number' && s.msLeft > 0 ? Date.now() + Math.min(s.msLeft, 600_000) : null,
+      serverNow: Date.now(),
+    };
+    this.demos.set(userId, { snap, at: Date.now() });
+    this.overlay.to(overlayChannel(userId)).emit('overlay:state', snap);
+    const events = Array.isArray(update.events) ? update.events.slice(0, 50) : [];
+    if (events.length) this.overlay.to(overlayChannel(userId)).emit('game:events', events);
+  }
+
   /** Current game for an overlay that just connected. */
   overlayStateFor(userId: string): GameSnapshot | null {
     let best: Room | null = null;
@@ -254,7 +300,11 @@ export class RoomManager {
       if (!room.game || !room.game.state.players.some((p) => p.id === userId)) continue;
       if (!best || room.status === 'playing') best = room;
     }
-    return best ? this.gameSnapshot(best, userId, true) : null;
+    if (best) return this.gameSnapshot(best, userId, true);
+    const demo = this.demos.get(userId);
+    // A demo left open for long is not shown to a fresh overlay.
+    if (demo && Date.now() - demo.at < 30 * 60_000) return { ...demo.snap, serverNow: Date.now() };
+    return null;
   }
 
   // ---------- room actions ----------
