@@ -2171,3 +2171,26 @@ button {
   display: block;
   margin: 0 auto 10px;
 }
+
+.all-games {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.all-games-icon {
+  display: grid;
+  grid-template-columns: 6px 6px;
+  gap: 2px;
+}
+
+.all-games-icon i {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.all-games-icon i:nth-child(2) { background: var(--blue); }
+.all-games-icon i:nth-child(3) { background: var(--green); }
+.all-games-icon i:nth-child(4) { background: var(--yellow); }

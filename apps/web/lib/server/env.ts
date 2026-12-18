@@ -11,6 +11,9 @@ export function dataPath(...parts: string[]): string {
   return p;
 }
 
+/** The games catalogue this site belongs to. */
+export const PORTAL_URL = (process.env.PORTAL_URL ?? 'https://web.if.ua').replace(/\/$/, '');
+
 export const BASE_URL = (process.env.BETTER_AUTH_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
 /**

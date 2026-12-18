@@ -4,6 +4,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { LogoutButton } from './auth/LogoutButton';
 import type { Locale, Messages } from '@/lib/i18n';
 import { isStaff } from '@/lib/server/admin';
+import { PORTAL_URL } from '@/lib/server/env';
 import { getSession } from '@/lib/server/session';
 
 export async function SiteHeader({
@@ -34,6 +35,12 @@ export async function SiteHeader({
         )}
       </Link>
       <nav className="site-nav">
+        <a href={`${PORTAL_URL}/?ref=uno`} className="all-games" title={m.nav.allGames}>
+          <span className="all-games-icon" aria-hidden="true">
+            <i /><i /><i /><i />
+          </span>
+          {m.nav.allGames}
+        </a>
         <Link href={`/${locale}/demo`}>{m.nav.demo}</Link>
         <Link href={`/${locale}/rules`}>{m.nav.rules}</Link>
         <Link href={`/${locale}/cards`}>{m.nav.cards}</Link>

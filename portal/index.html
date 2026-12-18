@@ -77,7 +77,7 @@
   </section>
 
   <section class="games">
-    <a class="game" href="https://uno.web.if.ua/uk">
+    <a class="game" href="https://uno.web.if.ua/uk?ref=web.if.ua" target="_blank" rel="noopener">
       <div class="cover uno" aria-hidden="true">
         <div class="card" style="background:var(--blue);transform:translateX(-58px) rotate(-16deg)"><b><em style="color:var(--blue)">2</em></b></div>
         <div class="card" style="background:var(--green);transform:translateX(0) rotate(-2deg)"><b><em style="color:var(--green)">5</em></b></div>
@@ -92,7 +92,7 @@
       </div>
     </a>
 
-    <a class="game" href="https://monotopia.com.ua">
+    <a class="game" href="https://monotopia.com.ua/?ref=web.if.ua" target="_blank" rel="noopener">
       <div class="cover mono" aria-hidden="true">
         <div class="board"><span class="c">MONO</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
@@ -100,7 +100,7 @@
         <h2><span class="uk">Монотопія</span><span class="en">Monotopia</span></h2>
         <p class="uk">Економічна настільна гра онлайн: купуйте ділянки, будуйте, торгуйтеся з друзями й доведіть суперників до банкрутства.</p>
         <p class="en">An online economic board game: buy property, build, trade with friends and drive your rivals bankrupt.</p>
-        <div class="tags"><span class="uk">настільна гра</span><span class="en">board game</span><span class="uk">економіка</span><span class="en">economy</span></div>
+        <div class="tags"><span class="uk">2–6 гравців</span><span class="en">2–6 players</span><span class="uk">настільна гра</span><span class="en">board game</span><span class="uk">економіка</span><span class="en">economy</span></div>
         <span class="play"><span class="uk">Грати →</span><span class="en">Play →</span></span>
       </div>
     </a>
@@ -122,7 +122,7 @@
     document.body.dataset.lang = l;
     document.documentElement.lang = l;
     document.querySelectorAll('[data-set]').forEach((a) => a.classList.toggle('on', a.dataset.set === l));
-    document.querySelector('a.game[href*="uno.web.if.ua"]').href = 'https://uno.web.if.ua/' + l;
+    document.querySelector('a.game[href*="uno.web.if.ua"]').href = 'https://uno.web.if.ua/' + l + '?ref=web.if.ua';
     try { localStorage.setItem('lang', l); } catch {}
   };
   document.querySelectorAll('[data-set]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); set(a.dataset.set); }));

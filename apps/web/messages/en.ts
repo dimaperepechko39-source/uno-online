@@ -6,6 +6,8 @@ const en: typeof uk = {
     description: 'Free online UNO for friends: create a room, share the code and play in real time.',
   },
   nav: {
+    allGames: 'All games',
+    moreGames: 'More games at',
     home: 'Home',
     rules: 'Rules',
     cards: 'Cards',

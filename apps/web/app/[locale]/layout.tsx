@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Analytics } from '@/components/Analytics';
 import { SiteHeader } from '@/components/SiteHeader';
 import { LOCALES, getLocale, getMessages } from '@/lib/i18n';
-import { BASE_URL } from '@/lib/server/env';
+import { BASE_URL, PORTAL_URL } from '@/lib/server/env';
 import { getSiteSettings } from '@/lib/server/site';
 import '../globals.css';
 
@@ -56,7 +56,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
               </Link>
             ))}
           </nav>
-          {system.projectName} · {m.footer.disclaimer}
+          {system.projectName} · {m.footer.disclaimer} · {m.nav.moreGames}{' '}
+          <a href={`${PORTAL_URL}/?ref=uno`}>{PORTAL_URL.replace(/^https?:\/\//, '')}</a>
         </footer>
         <Analytics ga4Id={system.ga4Id} gtmId={system.gtmId} locale={locale} t={m.consent} />
       </body>
