@@ -11,3 +11,6 @@ coverage/
 Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
+
+# local database, avatars, dev secret
+apps/web/data/

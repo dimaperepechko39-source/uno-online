@@ -98,7 +98,7 @@ function newGame(players: number): GameState {
   return createGame({ playerIds: ids });
 }
 
-export function DemoGame({ locale }: { locale: Locale }) {
+export function DemoGame({ locale, streamerMode = false }: { locale: Locale; streamerMode?: boolean }) {
   const m = getMessages(locale);
   const [playerCount, setPlayerCount] = useState(4);
   const [game, setGame] = useState<GameState | null>(null);
@@ -364,7 +364,7 @@ export function DemoGame({ locale }: { locale: Locale }) {
             )}
           </div>
 
-          <div className={`hand${myTurn ? ' my-turn' : ''}`}>
+          <div className={`hand${myTurn ? ' my-turn' : ''}${streamerMode ? ' streamer' : ''}`}>
             {hand.map((c, i) => {
               const ok = myTurn && playable.has(c.id);
               const fresh = !dealing && now - (seenAt.current.get(c.id) ?? 0) < NEW_CARD_MS;
@@ -377,7 +377,14 @@ export function DemoGame({ locale }: { locale: Locale }) {
                   disabled={!ok}
                   aria-label={cardName(c, m)}
                 >
-                  <UnoCard card={c} width={84} />
+                  <span className="face">
+                    <UnoCard card={c} width={84} />
+                  </span>
+                  {streamerMode && (
+                    <span className="back">
+                      <CardBack width={84} />
+                    </span>
+                  )}
                 </button>
               );
             })}
