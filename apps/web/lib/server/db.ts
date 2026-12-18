@@ -19,12 +19,12 @@ function createDb() {
   if (url) {
     const client = postgres(url, { max: 10 });
     const db = drizzlePostgres({ client, schema });
-    return { db, ready: migratePostgres(db, { migrationsFolder }) };
+    return { db, ready: migratePostgres(db, { migrationsFolder }), pglite: null };
   }
   const client = new PGlite(dataPath('pglite'));
   const db = drizzlePglite({ client, schema }) as unknown as ReturnType<typeof drizzlePostgres<typeof schema>>;
   const ready = migratePglite(drizzlePglite({ client, schema }), { migrationsFolder });
-  return { db, ready };
+  return { db, ready, pglite: client };
 }
 
 type DbHolder = ReturnType<typeof createDb>;
@@ -47,6 +47,11 @@ export const db: Db = new Proxy({} as Db, {
 /** Resolves once migrations are applied. */
 export function dbReady(): Promise<void> {
   return holder().ready;
+}
+
+/** The embedded database, or null when a real PostgreSQL (DATABASE_URL) is used. */
+export function embeddedDb(): PGlite | null {
+  return holder().pglite;
 }
 
 export { schema };
