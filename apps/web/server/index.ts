@@ -19,6 +19,9 @@ async function main() {
   const app = next({ dev, hostname, port, turbopack: dev });
   await app.prepare();
   await dbReady();
+  // Shows whether apps/web/.env.local was read (it is easy to save it with the wrong name or encoding on Windows).
+  const admins = (process.env.ADMIN_EMAILS ?? '').split(',').filter((e) => e.trim()).length;
+  console.log(admins ? `  ADMIN_EMAILS: ${admins} email(s)` : '  ADMIN_EMAILS is not set (apps/web/.env.local)');
 
   const handle = app.getRequestHandler();
   const upgrade = app.getUpgradeHandler();
