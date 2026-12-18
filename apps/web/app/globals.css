@@ -1537,6 +1537,11 @@ button {
   padding: 20px;
 }
 
+.secret-blur {
+  filter: blur(6px);
+  user-select: none;
+}
+
 .overlay-fit {
   position: fixed;
   inset: 0;

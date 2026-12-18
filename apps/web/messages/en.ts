@@ -301,10 +301,12 @@ const en: typeof uk = {
   },
   overlay: {
     title: 'OBS link',
-    hint: 'Add this link to OBS as a “Browser Source” (e.g. 1280×720). It shows the table and opponents but never your cards. Keep the link secret. If it leaks, create a new one and the old one stops working.',
+    hint: 'Add this link to OBS as a “Browser Source” (e.g. 1280×720). It shows the table and opponents but never your cards. Keep the link secret: it is blurred, and “Copy” works without showing it. If it leaks, create a new one and the old one stops working.',
     generate: 'Create link',
     regenerate: 'Create a new link',
     waiting: 'Waiting for a game…',
+    show: 'Show',
+    hide: 'Hide',
     roomCode: 'Room code',
     joinHint: 'Go to {site}, press “Join” and enter the code',
     playersCount: 'Players: {n} of {max}',
