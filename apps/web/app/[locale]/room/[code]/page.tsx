@@ -3,6 +3,7 @@ import { RoomClient } from '@/components/room/RoomClient';
 import { getLocale, getMessages } from '@/lib/i18n';
 import { requireSession } from '@/lib/server/session';
 import { getGameSettings } from '@/lib/server/settings';
+import { twitchChatStatus } from '@/lib/server/twitchChat';
 
 export const metadata: Metadata = { title: 'UNO Online', robots: { index: false, follow: false } };
 
@@ -24,6 +25,7 @@ export default async function RoomPage({ params }: { params: Promise<{ locale: s
       meId={user.id}
       streamerMode={Boolean(user.streamerMode)}
       feedback={feedback}
+      twitch={await twitchChatStatus(user.id)}
     />
   );
 }

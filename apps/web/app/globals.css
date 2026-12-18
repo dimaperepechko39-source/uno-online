@@ -1537,6 +1537,22 @@ button {
   padding: 20px;
 }
 
+.twitch-share {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn-twitch {
+  background: #9146ff;
+  border-color: #9146ff;
+  color: #fff;
+}
+.btn-twitch:hover {
+  background: #a970ff;
+}
+
 .secret-blur {
   filter: blur(6px);
   user-select: none;

@@ -58,7 +58,11 @@ export type RoomError =
   | 'RATE_LIMITED'
   | 'MAINTENANCE'
   | 'ROOM_TYPE_DISABLED'
-  | 'GAME_ERROR';
+  | 'GAME_ERROR'
+  | 'TWITCH_NOT_LINKED'
+  | 'TWITCH_SCOPE'
+  | 'TWITCH_FAILED'
+  | 'TWITCH_WAIT';
 
 export interface CreateRoomInput {
   name: string;
@@ -73,6 +77,8 @@ export interface ClientToServer {
   'room:ready': (ready: boolean) => void;
   'room:kick': (userId: string) => void;
   'room:start': (ack: (r: Ack) => void) => void;
+  /** Posts an invite to this room in the owner's own Twitch chat. */
+  'room:twitchInvite': (locale: string, ack: (r: Ack) => void) => void;
   'game:action': (input: { action: ClientAction; seq: number }, ack: (r: Ack) => void) => void;
   /** The demo vs bots runs in the browser; it reports its table for the player's own OBS overlay. */
   'demo:update': (input: DemoUpdate | null) => void;

@@ -52,8 +52,10 @@ export function RoomClient({
   streamerMode,
   m,
   feedback,
+  twitch = null,
 }: {
   m: Messages;
+  twitch?: 'ready' | 'needScope' | null;
   feedback: { sound: boolean; notify: boolean };
   locale: Locale;
   code: string;
@@ -192,7 +194,7 @@ export function RoomClient({
   return (
     <>
       {banner}
-      <Lobby locale={locale} m={m} room={room} meId={meId} onError={(e) => setError(roomErrorText(e, m))} />
+      <Lobby locale={locale} m={m} room={room} meId={meId} twitch={twitch} onError={(e) => setError(roomErrorText(e, m))} />
     </>
   );
 }

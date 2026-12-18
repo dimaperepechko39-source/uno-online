@@ -4,6 +4,9 @@ import { Server } from 'socket.io';
 import { getAuth } from '@/lib/server/auth';
 import { db, schema } from '@/lib/server/db';
 import { getGameSettings } from '@/lib/server/settings';
+import { BASE_URL } from '@/lib/server/env';
+import { sendToOwnTwitchChat } from '@/lib/server/twitchChat';
+import { format, getMessages, isLocale } from '@/lib/i18n';
 import type { ClientToServer, ServerToClient, ServerToOverlay } from '@/lib/realtime/protocol';
 import { overlayChannel, roomChannel, RoomManager, userChannel } from './manager';
 
@@ -16,6 +19,9 @@ interface SocketData {
 }
 
 const MAX_EVENTS_PER_SECOND = 15;
+/** One Twitch chat invite per streamer per 30 s. */
+const TWITCH_INVITE_GAP_MS = 30_000;
+const twitchInviteAt = new Map<string, number>();
 
 function toHeaders(raw: Record<string, string | string[] | undefined>): Headers {
   const h = new Headers();
@@ -147,6 +153,22 @@ export async function attachRealtime(httpServer: HttpServer) {
       safe(async (input, ack) => {
         if (!socket.data.roomCode) return ack({ ok: false, error: 'NOT_IN_ROOM' });
         ack(await manager.act(userId, socket.data.roomCode, input?.action, input?.seq));
+      }),
+    );
+
+    socket.on(
+      'room:twitchInvite',
+      safe(async (locale, ack) => {
+        const code = socket.data.roomCode;
+        if (!code) return ack({ ok: false, error: 'NOT_IN_ROOM' });
+        const last = twitchInviteAt.get(userId) ?? 0;
+        if (Date.now() - last < TWITCH_INVITE_GAP_MS) return ack({ ok: false, error: 'TWITCH_WAIT' });
+        const lang = isLocale(String(locale)) ? (String(locale) as 'uk' | 'en') : 'uk';
+        const text = format(getMessages(lang).room.twitchInvite, { url: `${BASE_URL}/${lang}/room/${code}` });
+        twitchInviteAt.set(userId, Date.now());
+        const r = await sendToOwnTwitchChat(userId, text);
+        if (!r.ok) twitchInviteAt.delete(userId);
+        ack(r);
       }),
     );
 
