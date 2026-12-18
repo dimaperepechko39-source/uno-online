@@ -174,7 +174,8 @@ function buildAuth(providers: Providers) {
     },
   },
   rateLimit: {
-    enabled: true,
+    // AUTH_RATE_LIMIT=off only for automated tests, which sign up many users from one address.
+    enabled: process.env.AUTH_RATE_LIMIT !== 'off',
     window: 60,
     max: 100,
     customRules: {

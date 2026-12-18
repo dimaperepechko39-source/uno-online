@@ -12,7 +12,8 @@
     "start": "npm run start -w @uno/web",
     "test": "npm run test -w @uno/engine",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "db:generate": "npm run db:generate -w @uno/web"
+    "db:generate": "npm run db:generate -w @uno/web",
+    "test:e2e": "npm run test:e2e -w @uno/web"
   },
   "engines": {
     "node": ">=20.9"
