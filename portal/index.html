@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>web.if.ua — онлайн-ігри з друзями</title>
+<meta name="description" content="Каталог браузерних ігор для друзів: UNO Online, Монотопія та інші. Без завантаження, на комп’ютері й телефоні.">
+<link rel="canonical" href="https://web.if.ua/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://web.if.ua/">
+<meta property="og:title" content="web.if.ua — онлайн-ігри з друзями">
+<meta property="og:description" content="UNO Online, Монотопія та інші браузерні ігри для друзів.">
+<meta property="og:image" content="https://web.if.ua/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='14' fill='%2312162b'/%3E%3Crect x='15' y='15' width='15' height='15' rx='4' fill='%23d7262e'/%3E%3Crect x='34' y='15' width='15' height='15' rx='4' fill='%231f62b5'/%3E%3Crect x='15' y='34' width='15' height='15' rx='4' fill='%233a9a3f'/%3E%3Crect x='34' y='34' width='15' height='15' rx='4' fill='%23f2c418'/%3E%3C/svg%3E">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"web.if.ua","url":"https://web.if.ua/"}</script>
+<style>
+  :root { --bg:#12162b; --panel:#1f2650; --text:#f3f4fa; --muted:#a8afd0; --red:#d7262e; --yellow:#f2c418; --green:#3a9a3f; --blue:#1f62b5; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  html { background: var(--bg); }
+  body {
+    min-height: 100vh; display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at top, #2a3270 0%, var(--bg) 60%) fixed;
+    color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif; line-height: 1.5;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; color: var(--text); text-decoration: none; }
+  .brand-grid { display: grid; grid-template-columns: 12px 12px; gap: 3px; }
+  .brand-grid i { width: 12px; height: 12px; border-radius: 3px; display: block; }
+  .lang a { color: var(--muted); text-decoration: none; margin-left: 10px; font-size: .95rem; }
+  .lang a.on { color: var(--yellow); }
+  main { flex: 1; max-width: 1100px; width: 100%; margin: 0 auto; padding: 0 28px 40px; }
+  .hero { text-align: center; padding: 40px 0 36px; }
+  .hero h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); line-height: 1.1; margin: 0 0 14px; }
+  .hero h1 span { background: linear-gradient(90deg, var(--red), var(--yellow), var(--green), var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { color: var(--muted); font-size: 1.15rem; max-width: 620px; margin: 0 auto; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+  .game {
+    position: relative; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden;
+    background: var(--panel); color: var(--text); text-decoration: none;
+    border: 1px solid rgba(255,255,255,.07); transition: transform .2s ease, box-shadow .2s ease;
+  }
+  a.game:hover { transform: translateY(-5px); box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+  .cover { height: 190px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .cover.uno { background: radial-gradient(circle at 30% 30%, #ff5a5f, var(--red) 55%, #8e1218); }
+  .cover.mono { background: radial-gradient(circle at 70% 30%, #4fd18a, #1d7a4a 60%, #0e3f26); }
+  .cover.soon { background: repeating-linear-gradient(45deg, #232a52, #232a52 14px, #1b2142 14px, #1b2142 28px); }
+  .body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .body h2 { margin: 0; font-size: 1.45rem; }
+  .body p { margin: 0; color: #d0d5ee; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tags span { font-size: .78rem; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
+  .play { margin-top: auto; padding-top: 12px; font-weight: 700; color: var(--yellow); }
+  .game.disabled { opacity: .75; }
+  .card { position: absolute; width: 74px; height: 110px; border-radius: 10px; border: 5px solid #fff; box-shadow: 0 10px 20px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+  .card b { width: 50px; height: 80px; border-radius: 50%; background: #fff; transform: rotate(28deg); display: flex; align-items: center; justify-content: center; }
+  .card b em { transform: rotate(-28deg); font-style: normal; font-weight: 900; font-size: 2.2rem; -webkit-text-stroke: 1.5px #222; }
+  .board { width: 136px; height: 136px; border-radius: 12px; background: #f4efe1; box-shadow: 0 12px 26px rgba(0,0,0,.35); display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3px; padding: 6px; transform: rotate(-8deg); }
+  .board i { border-radius: 3px; background: #ddd4bd; }
+  .board .c { grid-column: 2 / 5; grid-row: 2 / 5; background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #1d7a4a; font-size: .95rem; letter-spacing: .5px; }
+  .soon-mark { font-size: 3.4rem; font-weight: 900; color: rgba(255,255,255,.25); }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 18px; }
+  [data-lang="en"] .uk, [data-lang="uk"] .en { display: none; }
+</style>
+</head>
+<body data-lang="uk">
+<header>
+  <a class="brand" href="/"><span class="brand-grid"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--green)"></i><i style="background:var(--yellow)"></i></span> web.if.ua</a>
+  <nav class="lang"><a href="#uk" data-set="uk" class="on">UK</a><a href="#en" data-set="en">EN</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1><span class="uk">Онлайн-ігри</span><span class="en">Online games</span><br><span class="uk">для друзів</span><span class="en">for friends</span></h1>
+    <p class="uk">Збирайте друзів і грайте прямо в браузері: без завантаження, на комп’ютері й телефоні.</p>
+    <p class="en">Get your friends together and play right in the browser: no download, on desktop and mobile.</p>
+  </section>
+
+  <section class="games">
+    <a class="game" href="https://uno.web.if.ua/uk?ref=web.if.ua" target="_blank" rel="noopener">
+      <div class="cover uno" aria-hidden="true">
+        <div class="card" style="background:var(--blue);transform:translateX(-58px) rotate(-16deg)"><b><em style="color:var(--blue)">2</em></b></div>
+        <div class="card" style="background:var(--green);transform:translateX(0) rotate(-2deg)"><b><em style="color:var(--green)">5</em></b></div>
+        <div class="card" style="background:var(--yellow);transform:translateX(58px) rotate(14deg)"><b><em style="color:var(--yellow)">9</em></b></div>
+      </div>
+      <div class="body">
+        <h2>UNO Online</h2>
+        <p class="uk">Класична карткова гра за офіційними правилами. Створіть кімнату, надішліть друзям код і грайте в реальному часі.</p>
+        <p class="en">The classic card game with official rules. Create a room, send your friends the code and play in real time.</p>
+        <div class="tags"><span class="uk">2–10 гравців</span><span class="en">2–10 players</span><span class="uk">карти</span><span class="en">cards</span><span class="uk">режим стрімера</span><span class="en">streamer mode</span></div>
+        <span class="play"><span class="uk">Грати →</span><span class="en">Play →</span></span>
+      </div>
+    </a>
+
+    <a class="game" href="https://monotopia.com.ua/?ref=web.if.ua" target="_blank" rel="noopener">
+      <div class="cover mono" aria-hidden="true">
+        <div class="board"><span class="c">MONO</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="body">
+        <h2><span class="uk">Монотопія</span><span class="en">Monotopia</span></h2>
+        <p class="uk">Економічна настільна гра онлайн: купуйте ділянки, будуйте, торгуйтеся з друзями й доведіть суперників до банкрутства.</p>
+        <p class="en">An online economic board game: buy property, build, trade with friends and drive your rivals bankrupt.</p>
+        <div class="tags"><span class="uk">2–6 гравців</span><span class="en">2–6 players</span><span class="uk">настільна гра</span><span class="en">board game</span><span class="uk">економіка</span><span class="en">economy</span></div>
+        <span class="play"><span class="uk">Грати →</span><span class="en">Play →</span></span>
+      </div>
+    </a>
+
+    <div class="game disabled">
+      <div class="cover soon" aria-hidden="true"><span class="soon-mark">?</span></div>
+      <div class="body">
+        <h2><span class="uk">Скоро нові ігри</span><span class="en">More games soon</span></h2>
+        <p class="uk">Ми вже працюємо над наступною грою.</p>
+        <p class="en">We are already working on the next game.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>© <span id="y">2026</span> web.if.ua</footer>
+<script>
+  // Language: from the link (#en), then the browser; remembered in this browser.
+  const set = (l) => {
+    document.body.dataset.lang = l;
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-set]').forEach((a) => a.classList.toggle('on', a.dataset.set === l));
+    document.querySelector('a.game[href*="uno.web.if.ua"]').href = 'https://uno.web.if.ua/' + l + '?ref=web.if.ua';
+    try { localStorage.setItem('lang', l); } catch {}
+  };
+  document.querySelectorAll('[data-set]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); set(a.dataset.set); }));
+  let l = location.hash.slice(1);
+  try { l = l || localStorage.getItem('lang'); } catch {}
+  if (!l) l = navigator.language.startsWith('uk') || navigator.language.startsWith('ru') ? 'uk' : 'en';
+  set(l === 'en' ? 'en' : 'uk');
+  document.getElementById('y').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

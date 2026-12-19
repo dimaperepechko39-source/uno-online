@@ -27,6 +27,10 @@ export const users = pgTable(
     streamerMode: boolean('streamer_mode').notNull().default(false),
     /** Secret token in the personal OBS overlay link; null until generated. */
     overlayToken: text('overlay_token').unique(),
+    /** Card back design the player chose: classic | fan | colors. */
+    cardBack: text('card_back').notNull().default('classic'),
+    /** Elo-style rating from online games. */
+    rating: integer('rating').notNull().default(1000),
   },
   (t) => [uniqueIndex('users_nickname_lower_idx').on(sql`lower(${t.nickname})`)],
 );
@@ -152,6 +156,8 @@ export const gamePlayers = pgTable(
     seat: integer('seat').notNull(),
     cardsLeft: integer('cards_left'),
     isWinner: boolean('is_winner').notNull().default(false),
+    /** Rating change from this game. */
+    ratingDelta: integer('rating_delta'),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.userId] }), index('game_players_user_idx').on(t.userId)],
 );
@@ -214,6 +220,39 @@ export const gameErrors = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('game_errors_created_idx').on(t.createdAt)],
+);
+
+/** Friend requests and friendships: one row per pair, from the one who asked. */
+export const friendships = pgTable(
+  'friendships',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    friendId: text('friend_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** pending | accepted */
+    status: text('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.friendId] }), index('friendships_friend_idx').on(t.friendId)],
+);
+
+/** The general chat on the home page. */
+export const chatMessages = pgTable(
+  'chat_messages',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Set when a moderator removes the message. */
+    deletedBy: text('deleted_by'),
+  },
+  (t) => [index('chat_messages_created_idx').on(t.createdAt)],
 );
 
 export type User = typeof users.$inferSelect;

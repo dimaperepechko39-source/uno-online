@@ -1,5 +1,6 @@
 'use client';
 
+import type { CardBackStyle } from '../UnoCard';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameEvent } from '@uno/engine';
@@ -51,8 +52,14 @@ export function RoomClient({
   meId,
   streamerMode,
   m,
+  feedback,
+  twitch = null,
+  cardBack = 'classic',
 }: {
+  cardBack?: CardBackStyle;
   m: Messages;
+  twitch?: 'ready' | 'needScope' | null;
+  feedback: { sound: boolean; notify: boolean };
   locale: Locale;
   code: string;
   meId: string;
@@ -157,6 +164,7 @@ export function RoomClient({
       <>
         {banner}
         <GameTable
+          feedback={feedback}
           m={m}
           meId={meId}
           table={table}
@@ -165,6 +173,7 @@ export function RoomClient({
           dealing={dealing}
           timeLeft={timeLeft}
           streamerMode={streamerMode}
+          cardBack={cardBack}
           onAction={onAction}
           toolbar={
             <span className="muted small">
@@ -189,7 +198,7 @@ export function RoomClient({
   return (
     <>
       {banner}
-      <Lobby locale={locale} m={m} room={room} meId={meId} onError={(e) => setError(roomErrorText(e, m))} />
+      <Lobby locale={locale} m={m} room={room} meId={meId} twitch={twitch} onError={(e) => setError(roomErrorText(e, m))} />
     </>
   );
 }

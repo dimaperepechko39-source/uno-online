@@ -1,0 +1,14 @@
+# Add these blocks to the end of /etc/caddy/Caddyfile (keep the monotopia.com.ua blocks as they are).
+
+web.if.ua {
+	root * /var/www/web.if.ua
+	file_server
+}
+
+www.web.if.ua {
+	redir https://web.if.ua{uri} permanent
+}
+
+uno.web.if.ua {
+	reverse_proxy 127.0.0.1:3100
+}

@@ -26,6 +26,8 @@ export async function getStaff(): Promise<Staff | null> {
 /** For admin pages: anyone else gets a 404-like redirect to the home page. */
 export async function requireStaff(locale: string, adminOnly = false): Promise<Staff> {
   const staff = await getStaff();
+  // Not signed in yet (e.g. opened from the shared admin on web.if.ua): sign in and come back.
+  if (!staff && !(await getSession())) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/admin`)}`);
   if (!staff || (adminOnly && staff.role !== 'admin')) redirect(`/${locale}`);
   return staff;
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { authClient } from '@/lib/auth-client';
 import { getSocket } from '@/lib/realtime/client';
 import type { RoomSnapshot } from '@/lib/realtime/protocol';
 import type { Locale, Messages } from '@/lib/i18n';
@@ -12,17 +13,43 @@ export function Lobby({
   m,
   room,
   meId,
+  twitch = null,
   onError,
 }: {
   locale: Locale;
   m: Messages;
   room: RoomSnapshot;
   meId: string;
+  twitch?: 'ready' | 'needScope' | null;
   onError: (error: string) => void;
 }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  const [twitchState, setTwitchState] = useState(twitch);
+  const [twitchBusy, setTwitchBusy] = useState(false);
+  const [twitchSent, setTwitchSent] = useState(false);
+
+  const shareTwitch = () => {
+    setTwitchBusy(true);
+    getSocket().emit('room:twitchInvite', locale, (res) => {
+      setTwitchBusy(false);
+      if (res.ok) {
+        setTwitchSent(true);
+        setTimeout(() => setTwitchSent(false), 3000);
+        return;
+      }
+      if (res.error === 'TWITCH_SCOPE') setTwitchState('needScope');
+      onError(res.error);
+    });
+  };
+  const allowTwitch = () =>
+    authClient.linkSocial({
+      provider: 'twitch',
+      scopes: ['user:write:chat'],
+      callbackURL: `/${locale}/room/${room.code}`,
+      errorCallbackURL: `/${locale}/room/${room.code}`,
+    });
   const r = m.room;
   const isOwner = room.ownerId === meId;
   const me = room.players.find((p) => p.id === meId);
@@ -59,6 +86,22 @@ export function Lobby({
             {copied ? r.copied : r.copy}
           </button>
         </div>
+        {twitchState && (
+          <div className="twitch-share">
+            {twitchState === 'ready' ? (
+              <button type="button" className="btn btn-small btn-twitch" onClick={shareTwitch} disabled={twitchBusy}>
+                {twitchSent ? r.twitchSent : r.twitchShare}
+              </button>
+            ) : (
+              <>
+                <button type="button" className="btn btn-small btn-twitch" onClick={allowTwitch}>
+                  {r.twitchAllow}
+                </button>
+                <span className="hint">{r.twitchAllowHint}</span>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <ul className="lobby-players">

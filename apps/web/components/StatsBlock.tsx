@@ -5,6 +5,10 @@ export function StatsBlock({ m, stats }: { m: Messages; stats: UserStats }) {
   const p = m.profile;
   return (
     <div className="stats">
+      <div className="stat-rating">
+        <strong>{stats.rating}</strong>
+        <span>{p.rating}</span>
+      </div>
       <div>
         <strong>{stats.played}</strong>
         <span>{p.played}</span>
@@ -40,6 +44,9 @@ export function RecentGames({ m, games, locale }: { m: Messages; games: RecentGa
               {g.players} {p.playersShort}
             </td>
             <td className="muted">{g.won ? '' : `${p.winnerLabel}: ${g.winnerNickname ?? '?'}`}</td>
+            <td className={g.ratingDelta && g.ratingDelta > 0 ? 'win' : 'loss'}>
+              {g.ratingDelta ? (g.ratingDelta > 0 ? `+${g.ratingDelta}` : g.ratingDelta) : ''}
+            </td>
           </tr>
         ))}
       </tbody>

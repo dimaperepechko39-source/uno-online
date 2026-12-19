@@ -27,7 +27,11 @@ async function main() {
 
   const handle = app.getRequestHandler();
   const upgrade = app.getUpgradeHandler();
+  const { SSO_URL } = await import('@/lib/server/env');
+  // Only this site and the shared admin on web.if.ua may show these pages in a frame.
+  const frameAncestors = `frame-ancestors 'self' ${SSO_URL}`;
   const server = createServer((req, res) => {
+    res.setHeader('Content-Security-Policy', frameAncestors);
     void handle(req, res, parse(req.url ?? '/', true));
   });
   server.on('upgrade', (req, socket, head) => {
@@ -35,7 +39,12 @@ async function main() {
     if (!req.url?.startsWith('/socket.io/')) void upgrade(req, socket, head);
   });
   await attachRealtime(server);
-  server.listen(port, () => {
+  if (process.env.BACKUP_DIR) {
+    const { startBackups } = await import('@/lib/server/backup');
+    startBackups(process.env.BACKUP_DIR);
+  }
+  // LISTEN_HOST=127.0.0.1 on a server behind a reverse proxy, so the port is not reachable from outside.
+  server.listen(port, process.env.LISTEN_HOST || undefined, () => {
     console.log(`\n  UNO Online ${dev ? '(development)' : ''} → http://${hostname}:${port}\n`);
   });
 }

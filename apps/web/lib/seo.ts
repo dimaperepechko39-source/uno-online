@@ -6,6 +6,7 @@ export const PUBLIC_PAGES = [
   { key: 'howToPlay', path: '/how-to-play', index: true },
   { key: 'faq', path: '/faq', index: true },
   { key: 'cards', path: '/cards', index: true },
+  { key: 'rating', path: '/rating', index: true },
   { key: 'contacts', path: '/contacts', index: true },
   { key: 'privacy', path: '/privacy', index: true },
   { key: 'terms', path: '/terms', index: true },

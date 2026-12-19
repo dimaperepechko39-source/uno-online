@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { Card, Color } from '@uno/engine';
 
 export const COLOR_HEX: Record<Color, string> = {
@@ -10,7 +11,7 @@ export const COLOR_HEX: Record<Color, string> = {
 const FONT = "'Arial Black', 'Segoe UI Black', 'Helvetica Neue', Arial, sans-serif";
 
 /** Colour-blind marks: a shape for every colour. */
-function ColorMark({ color, x, y, size }: { color: Color; x: number; y: number; size: number }) {
+export function ColorMark({ color, x, y, size }: { color: Color; x: number; y: number; size: number }) {
   const r = size / 2;
   const common = { fill: '#fff', stroke: '#222', strokeWidth: 1.4 };
   switch (color) {
@@ -169,17 +170,41 @@ export function UnoCard({ card, width = 90, className, title }: UnoCardProps) {
 }
 
 /** The back of a card. */
-export function CardBack({ width = 90, className }: { width?: number; className?: string }) {
+export const CARD_BACKS = ['classic', 'fan', 'colors'] as const;
+export type CardBackStyle = (typeof CARD_BACKS)[number];
+
+export function isCardBack(v: unknown): v is CardBackStyle {
+  return typeof v === 'string' && (CARD_BACKS as readonly string[]).includes(v);
+}
+
+export function CardBack({
+  width = 90,
+  className,
+  variant = 'classic',
+}: {
+  width?: number;
+  className?: string;
+  variant?: CardBackStyle;
+}) {
   return (
     <svg viewBox="0 0 120 180" width={width} height={width * 1.5} className={className} aria-hidden="true">
       <rect x={0} y={0} width={120} height={180} rx={12} fill="#fff" stroke="#d6d6d6" strokeWidth={1} />
+      {variant === 'fan' ? <FanBack /> : variant === 'colors' ? <ColorsBack /> : <ClassicBack />}
+    </svg>
+  );
+}
+
+function ClassicBack() {
+  return (
+    <>
       <rect x={7} y={10} width={106} height={160} rx={8} fill="#1b1b1b" />
       <ellipse cx={60} cy={90} rx={40} ry={66} transform="rotate(30 60 90)" fill={COLOR_HEX.red} />
       <text
         x={60}
         y={102}
         textAnchor="middle"
-        fontFamily={FONT} fontWeight={900}
+        fontFamily={FONT}
+        fontWeight={900}
         fontSize={34}
         fill={COLOR_HEX.yellow}
         stroke="#222"
@@ -189,6 +214,54 @@ export function CardBack({ width = 90, className }: { width?: number; className?
       >
         UNO
       </text>
-    </svg>
+    </>
+  );
+}
+
+/** Our own mark: a fan of four cards on navy. */
+function FanBack() {
+  const card = (color: string, angle: number, one = false) => (
+    <g transform={`rotate(${angle} 60 128)`}>
+      <rect x={45} y={52} width={30} height={46} rx={6} fill={color} stroke="#fff" strokeWidth={3} />
+      {one && (
+        <text x={60} y={84} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={26} fill="#fff">
+          1
+        </text>
+      )}
+    </g>
+  );
+  return (
+    <>
+      <rect x={7} y={10} width={106} height={160} rx={8} fill="#1b2142" />
+      <rect x={13} y={16} width={94} height={148} rx={6} fill="none" stroke="#f2c418" strokeOpacity={0.5} strokeWidth={1.5} />
+      {card(COLOR_HEX.blue, -30)}
+      {card(COLOR_HEX.green, -10)}
+      {card(COLOR_HEX.yellow, 10)}
+      {card(COLOR_HEX.red, 30, true)}
+    </>
+  );
+}
+
+/** Four colour bands with a white ring. */
+function ColorsBack() {
+  const clip = `uno-back-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <>
+      <clipPath id={clip}>
+        <rect x={7} y={10} width={106} height={160} rx={8} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`}>
+        <g transform="rotate(-30 60 90)">
+          <rect x={-70} y={-60} width={60} height={300} fill={COLOR_HEX.red} />
+          <rect x={-10} y={-60} width={45} height={300} fill={COLOR_HEX.yellow} />
+          <rect x={35} y={-60} width={50} height={300} fill={COLOR_HEX.green} />
+          <rect x={85} y={-60} width={110} height={300} fill={COLOR_HEX.blue} />
+        </g>
+      </g>
+      <circle cx={60} cy={90} r={30} fill="#1b2142" stroke="#fff" strokeWidth={5} />
+      <text x={60} y={101} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={32} fill="#fff">
+        1
+      </text>
+    </>
   );
 }

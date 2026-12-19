@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { ratingChanges } from '@/lib/rating';
 import type { Server } from 'socket.io';
 import {
   applyAction,
@@ -10,12 +11,15 @@ import {
   type GameState,
 } from '@uno/engine';
 import { db, schema } from '@/lib/server/db';
+import { maskBannedWords } from '@/lib/server/chatFilter';
 import { gameSettingsSync, getGameSettings } from '@/lib/server/settings';
 import {
+  MAX_ROOM_PLAYERS,
   ROOM_CODE_LENGTH,
   type ClientAction,
   type ClientToServer,
   type CreateRoomInput,
+  type DemoUpdate,
   type GameSnapshot,
   type PlayerInfo,
   type RoomError,
@@ -140,6 +144,11 @@ export class RoomManager {
     for (const r of rows) this.profiles.set(r.id, r);
   }
 
+  /** Name and avatar as the game server knows them (for chat). */
+  profileOf(id: string): PlayerInfo {
+    return this.profile(id);
+  }
+
   private profile(id: string): PlayerInfo {
     return this.profiles.get(id) ?? { id, nickname: '?', image: null };
   }
@@ -232,7 +241,20 @@ export class RoomManager {
   }
 
   private emitRoom(room: Room) {
-    this.io.to(roomChannel(room.code)).emit('room:state', this.snapshot(room));
+    const snap = this.snapshot(room);
+    this.io.to(roomChannel(room.code)).emit('room:state', snap);
+    // Streamers' OBS overlays show the lobby with the room code.
+    for (const id of room.members.keys()) this.overlay.to(overlayChannel(id)).emit('overlay:room', snap);
+  }
+
+  /** The room an overlay that just connected should show (waiting rooms first). */
+  overlayRoomFor(userId: string): RoomSnapshot | null {
+    let best: Room | null = null;
+    for (const room of this.rooms.values()) {
+      if (!room.members.has(userId)) continue;
+      if (!best || room.status === 'playing') best = room;
+    }
+    return best ? this.snapshot(best) : null;
   }
 
   /** Every player gets their own view; their OBS overlay gets it without the hand. */
@@ -247,6 +269,60 @@ export class RoomManager {
     }
   }
 
+  // ---------- presence (friends list) ----------
+
+  /** Whether the player is connected, and the room they sit in (if any). */
+  presence(userId: string): { online: boolean; roomCode: string | null; playing: boolean } {
+    for (const room of this.rooms.values()) {
+      if (room.members.has(userId)) return { online: this.online.has(userId), roomCode: room.code, playing: room.status === 'playing' };
+    }
+    return { online: this.online.has(userId), roomCode: null, playing: false };
+  }
+
+  // ---------- demo vs bots on the OBS overlay ----------
+
+  private demos = new Map<string, { snap: GameSnapshot; at: number }>();
+
+  /** True while the player sits in an online game: that one wins over the demo. */
+  private inOnlineGame(userId: string): boolean {
+    for (const room of this.rooms.values()) {
+      if (room.status === 'playing' && room.game?.state.players.some((p) => p.id === userId)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The demo runs in the browser, so its table comes from the player. It only
+   * ever reaches that player's own overlay, and the hand is cleared again here.
+   */
+  relayDemo(userId: string, update: DemoUpdate | null) {
+    if (!update) {
+      if (this.demos.delete(userId) && !this.inOnlineGame(userId)) this.overlay.to(overlayChannel(userId)).emit('overlay:state', null);
+      return;
+    }
+    const s = update.snapshot;
+    if (!s || typeof s.gameId !== 'string' || s.gameId.length > 64 || !s.view || !Array.isArray(s.players)) return;
+    if (s.players.length > MAX_ROOM_PLAYERS || JSON.stringify(update).length > 64_000) return;
+    if (this.inOnlineGame(userId)) return;
+    const me = this.profile(userId);
+    const view = { ...s.view, viewerId: s.view.viewerId, hand: [], playableCardIds: [], drawnCardId: null };
+    const snap: GameSnapshot = {
+      gameId: s.gameId,
+      view,
+      players: s.players.map((p) =>
+        p.id === view.viewerId
+          ? { id: view.viewerId, nickname: me.nickname, image: me.image }
+          : { id: String(p.id).slice(0, 40), nickname: String(p.nickname).slice(0, 40), image: null },
+      ),
+      deadline: typeof s.msLeft === 'number' && s.msLeft > 0 ? Date.now() + Math.min(s.msLeft, 600_000) : null,
+      serverNow: Date.now(),
+    };
+    this.demos.set(userId, { snap, at: Date.now() });
+    this.overlay.to(overlayChannel(userId)).emit('overlay:state', snap);
+    const events = Array.isArray(update.events) ? update.events.slice(0, 50) : [];
+    if (events.length) this.overlay.to(overlayChannel(userId)).emit('game:events', events);
+  }
+
   /** Current game for an overlay that just connected. */
   overlayStateFor(userId: string): GameSnapshot | null {
     let best: Room | null = null;
@@ -254,7 +330,11 @@ export class RoomManager {
       if (!room.game || !room.game.state.players.some((p) => p.id === userId)) continue;
       if (!best || room.status === 'playing') best = room;
     }
-    return best ? this.gameSnapshot(best, userId, true) : null;
+    if (best) return this.gameSnapshot(best, userId, true);
+    const demo = this.demos.get(userId);
+    // A demo left open for long is not shown to a fresh overlay.
+    if (demo && Date.now() - demo.at < 30 * 60_000) return { ...demo.snap, serverNow: Date.now() };
+    return null;
   }
 
   // ---------- room actions ----------
@@ -262,7 +342,7 @@ export class RoomManager {
   async create(userId: string, input: CreateRoomInput, staff = false): Promise<Result<{ code: string }>> {
     const settings = await getGameSettings();
     if (settings.maintenance && !staff) return { ok: false, error: 'MAINTENANCE' };
-    const name = String(input?.name ?? '').trim().slice(0, 40);
+    const name = await maskBannedWords(String(input?.name ?? '').trim().slice(0, 40));
     const maxPlayers = Math.round(Number(input?.maxPlayers));
     if (!name || !(maxPlayers >= settings.minPlayers && maxPlayers <= settings.maxPlayers)) return { ok: false, error: 'BAD_REQUEST' };
     const isPublic = Boolean(input.isPublic);
@@ -314,6 +394,7 @@ export class RoomManager {
 
   private async removeMember(room: Room, userId: string) {
     room.members.delete(userId);
+    this.overlay.to(overlayChannel(userId)).emit('overlay:room', null);
     await db.delete(schema.roomPlayers).where(and(eq(schema.roomPlayers.roomId, room.id), eq(schema.roomPlayers.userId, userId)));
     if (room.members.size === 0) {
       // Nobody left: close the room.
@@ -430,11 +511,18 @@ export class RoomManager {
       .update(schema.games)
       .set({ status: 'finished', winnerId: state.winnerId, winnerPoints: state.winnerPoints, finishedAt: new Date(), state })
       .where(eq(schema.games.id, game.id));
+    const ids = state.players.map((p) => p.id);
+    const rows = await db.select({ id: schema.users.id, rating: schema.users.rating }).from(schema.users).where(inArray(schema.users.id, ids));
+    const deltas = state.winnerId
+      ? ratingChanges(new Map(rows.map((r) => [r.id, r.rating])), state.winnerId)
+      : new Map<string, number>();
     for (const p of state.players) {
+      const delta = deltas.get(p.id) ?? 0;
       await db
         .update(schema.gamePlayers)
-        .set({ cardsLeft: p.hand.length, isWinner: p.id === state.winnerId })
+        .set({ cardsLeft: p.hand.length, isWinner: p.id === state.winnerId, ratingDelta: delta })
         .where(and(eq(schema.gamePlayers.gameId, game.id), eq(schema.gamePlayers.userId, p.id)));
+      if (delta) await db.update(schema.users).set({ rating: sql`${schema.users.rating} + ${delta}` }).where(eq(schema.users.id, p.id));
     }
     await db.update(schema.rooms).set({ status: 'waiting', updatedAt: new Date() }).where(eq(schema.rooms.id, room.id));
   }
@@ -522,6 +610,7 @@ export class RoomManager {
     if (!room) return false;
     if (room.status === 'playing') await this.adminEndGame(code);
     this.rooms.delete(room.code);
+    for (const id of room.members.keys()) this.overlay.to(overlayChannel(id)).emit('overlay:room', null);
     await db.update(schema.rooms).set({ status: 'closed', updatedAt: new Date() }).where(eq(schema.rooms.id, room.id));
     await db.delete(schema.roomPlayers).where(eq(schema.roomPlayers.roomId, room.id));
     this.io.to(roomChannel(room.code)).emit('room:kicked');

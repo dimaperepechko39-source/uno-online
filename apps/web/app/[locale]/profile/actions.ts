@@ -3,10 +3,10 @@
 import { randomBytes } from 'node:crypto';
 import { unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-import { normalizeNickname, validateNickname } from '@/lib/nickname';
+import { isCardBack } from '@/components/UnoCard';
 import { getAuth } from '@/lib/server/auth';
 import { db, dbReady, schema } from '@/lib/server/db';
 import { dataPath } from '@/lib/server/env';
@@ -22,23 +22,14 @@ async function currentUserId(): Promise<string | null> {
 export async function updateProfile(_prev: ActionState, form: FormData): Promise<ActionState> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, error: 'generic' };
-  const nickname = normalizeNickname(String(form.get('nickname') ?? ''));
-  const problem = validateNickname(nickname);
-  if (problem) return { ok: false, error: problem };
-  const taken = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(and(sql`lower(${schema.users.nickname}) = lower(${nickname})`, ne(schema.users.id, userId)))
-    .limit(1);
-  if (taken.length) return { ok: false, error: 'NICKNAME_TAKEN' };
+  // The nickname belongs to the shared web.if.ua account and is changed there.
   await db
     .update(schema.users)
     .set({
-      nickname,
-      name: nickname,
       soundEnabled: form.get('soundEnabled') === 'on',
       notificationsEnabled: form.get('notificationsEnabled') === 'on',
       streamerMode: form.get('streamerMode') === 'on',
+      ...(isCardBack(form.get('cardBack')) && { cardBack: String(form.get('cardBack')) }),
       updatedAt: new Date(),
     })
     .where(eq(schema.users.id, userId));
@@ -99,4 +90,23 @@ export async function regenerateOverlayToken(): Promise<void> {
     .set({ overlayToken: randomBytes(24).toString('base64url'), updatedAt: new Date() })
     .where(eq(schema.users.id, userId));
   revalidatePath('/', 'layout');
+}
+
+/** Detaches a sign-in method; the last one can never be removed. */
+export async function unlinkProvider(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, error: 'generic' };
+  const accountId = String(form.get('accountId') ?? '');
+  try {
+    await (await getAuth()).api.unlinkAccount({ body: { accountId }, headers: await headers() });
+  } catch (e) {
+    return { ok: false, error: authErrorCode(e) };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
+function authErrorCode(e: unknown): string {
+  const code = (e as { body?: { code?: string } })?.body?.code;
+  return typeof code === 'string' ? code : 'generic';
 }
