@@ -30,6 +30,8 @@ const uk = {
     notifyTitle: 'Ваш хід!',
     notifyBody: 'UNO Online: суперники чекають на ваш хід.',
     notifyEnable: 'Сповіщати, коли мій хід',
+    fullscreen: 'На весь екран',
+    fullscreenExit: 'Згорнути',
     youInLog: 'Гравець (ви)',
     you: 'Ви',
     bot: 'Бот {n}',

@@ -2991,3 +2991,45 @@ button {
 .doc-toc > div:first-child .doc-toc-part {
   margin-top: 0;
 }
+
+/* Full screen game table (FullscreenButton). */
+.fs-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fs-root:fullscreen,
+.fs-root.fs-fallback {
+  background: var(--bg);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+.fs-root:-webkit-full-screen {
+  background: var(--bg);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  width: 100%;
+  height: 100%;
+}
+.fs-root::backdrop {
+  background: var(--bg);
+}
+.fs-root.fs-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  height: 100dvh;
+}
+html.fs-lock,
+html.fs-lock body {
+  overflow: hidden;
+}
+@media (max-width: 560px) {
+  .fs-toggle .fs-label {
+    display: none;
+  }
+}
