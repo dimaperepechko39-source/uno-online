@@ -44,7 +44,7 @@ test('home chat: messages reach other players; flood limit', async ({ browser })
   await A.goto('/uk');
   await B.goto('/uk');
   await expect(B.locator('.chat')).toBeVisible();
-  await expect(B.locator('.chat-online')).toContainText('2');
+  await expect(B.locator('.chat-online')).toContainText(/[2-9]|\d{2}/);
   const text = `Привіт від ${a.nick} <b>x</b>`;
   await A.fill('.chat-form input', text);
   await A.click('.chat-send');

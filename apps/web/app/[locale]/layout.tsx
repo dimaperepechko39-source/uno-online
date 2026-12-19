@@ -74,7 +74,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             ))}
           </nav>
           {system.projectName} · {m.footer.disclaimer} · {m.nav.moreGames}{' '}
-          <a href={`${PORTAL_URL}/?ref=uno`}>{PORTAL_URL.replace(/^https?:\/\//, '')}</a>
+          <a href={`${PORTAL_URL}/?ref=uno`}>WEB GAME online</a>
         </footer>
         <SsoSync signedIn={Boolean(session)} viaSso={viaSso} />
         <Analytics ga4Id={system.ga4Id} gtmId={system.gtmId} locale={locale} t={m.consent} />

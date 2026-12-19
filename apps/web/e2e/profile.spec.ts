@@ -6,8 +6,8 @@ test('profile points to the shared web.if.ua account and explains link errors', 
   const page = await signUp(browser, u.email, u.nick);
   const errors = watchErrors(page);
   await page.goto('/uk/profile');
-  await expect(page.getByRole('heading', { name: 'Акаунт web.if.ua' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Керувати акаунтом на web.if.ua' })).toHaveAttribute('href', /\/account$/);
+  await expect(page.getByRole('heading', { name: 'Акаунт WEB GAME online' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Керувати акаунтом на WEB GAME online' })).toHaveAttribute('href', /\/account$/);
   // The nickname is changed on web.if.ua, not here.
   await expect(page.locator('form.form input[disabled]').first()).toHaveValue(u.nick);
 

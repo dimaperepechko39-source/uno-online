@@ -87,7 +87,7 @@ export function ssoProviderConfig(): GenericOAuthConfig {
   const userInfoUrl = `${SSO_INTERNAL_URL}/api/sso/userinfo`;
   return {
     providerId: SSO_PROVIDER,
-    name: 'web.if.ua',
+    name: 'WEB GAME online',
     clientId: SSO_CLIENT_ID,
     clientSecret: SSO_CLIENT_SECRET,
     authorizationUrl: `${SSO_URL}/api/sso/authorize`,
