@@ -16,6 +16,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
     [base, a.nav.dashboard, true],
     [`${base}/users`, a.nav.users, true],
     [`${base}/games`, a.nav.games, true],
+    [`${base}/chat`, a.nav.chat, true],
     [`${base}/settings`, a.nav.settings, staff.role === 'admin'],
     [`${base}/system`, a.nav.system, staff.role === 'admin'],
     [`${base}/seo`, a.nav.seo, staff.role === 'admin'],

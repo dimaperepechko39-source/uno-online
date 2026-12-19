@@ -6,12 +6,16 @@ import {
   chooseBotAction,
   createGame,
   currentPlayerId,
+  getPlayerView,
   playableCardIds,
+  type GameEvent,
   type GameAction,
   type GameState,
 } from '@uno/engine';
+import { getSocket } from '@/lib/realtime/client';
 import type { ClientAction } from '@/lib/realtime/protocol';
 import { format, type Locale, type Messages } from '@/lib/i18n';
+import type { CardBackStyle } from './UnoCard';
 import { GameTable, useDealing, useEventLog, type TableState } from './game/GameTable';
 
 const HUMAN = 'you';
@@ -52,7 +56,22 @@ function toTable(g: GameState, m: Messages): TableState {
 }
 
 /** Practice game against bots; everything runs in the browser. */
-export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; m: Messages; streamerMode?: boolean }) {
+export function DemoGame({
+  locale,
+  m,
+  streamerMode = false,
+  sound = true,
+  relay = false,
+  cardBack = 'classic',
+}: {
+  cardBack?: CardBackStyle;
+  locale: Locale;
+  m: Messages;
+  streamerMode?: boolean;
+  sound?: boolean;
+  /** Signed in: show this demo on the player's OBS overlay too. */
+  relay?: boolean;
+}) {
   const [playerCount, setPlayerCount] = useState(4);
   const [game, setGame] = useState<GameState | null>(null);
   const [gameNo, setGameNo] = useState(0);
@@ -62,6 +81,32 @@ export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; 
   const dealing = useDealing(game ? `demo-${gameNo}` : null, (game?.players.length ?? 0) * 7);
   const pushEvents = events.push;
   const resetLog = events.reset;
+  const pendingEvents = useRef<GameEvent[]>([]);
+
+  // Signed-in players see the demo on their OBS overlay as well (without their cards).
+  useEffect(() => {
+    if (!relay || !game) return;
+    const events = pendingEvents.current;
+    pendingEvents.current = [];
+    const view = getPlayerView(game, HUMAN);
+    const humanTurn = game.phase !== 'finished' && currentPlayerId(game) === HUMAN;
+    getSocket().emit('demo:update', {
+      snapshot: {
+        gameId: `demo-${gameNo}`,
+        view: { ...view, hand: [], playableCardIds: [], drawnCardId: null },
+        players: game.players.map((p) => ({ id: p.id, nickname: playerName(p.id, m), image: null })),
+        msLeft: humanTurn ? TURN_SECONDS * 1000 : null,
+      },
+      events,
+    });
+  }, [relay, game, gameNo, m]);
+
+  useEffect(() => {
+    if (!relay) return;
+    return () => {
+      getSocket().emit('demo:update', null);
+    };
+  }, [relay]);
 
   const dispatch = useCallback(
     (action: GameAction): boolean => {
@@ -73,6 +118,7 @@ export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; 
         return false;
       }
       gameRef.current = result.state;
+      pendingEvents.current.push(...result.events);
       setGame(result.state);
       pushEvents(result.events);
       return true;
@@ -84,6 +130,7 @@ export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; 
     (players: number) => {
       const g = newGame(players);
       gameRef.current = g;
+      pendingEvents.current = [];
       resetLog();
       setGame(g);
       setGameNo((n) => n + 1);
@@ -149,6 +196,7 @@ export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; 
 
   return (
     <GameTable
+      feedback={{ sound, notify: false }}
       m={m}
       meId={HUMAN}
       table={toTable(game, m)}
@@ -157,6 +205,7 @@ export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; 
       dealing={dealing}
       timeLeft={myTurn ? timeLeft : null}
       streamerMode={streamerMode}
+      cardBack={cardBack}
       onAction={onAction}
       toolbar={
         <>
@@ -177,9 +226,14 @@ export function DemoGame({ locale, m, streamerMode = false }: { locale: Locale; 
         </>
       }
       resultActions={
-        <button className="btn btn-primary" onClick={() => start(playerCount)}>
-          {m.game.playAgain}
-        </button>
+        <>
+          <button className="btn btn-primary" onClick={() => start(playerCount)}>
+            {m.game.playAgain}
+          </button>
+          <a className="btn" href={`/${locale}`}>
+            {m.game.toHome}
+          </a>
+        </>
       }
     />
   );

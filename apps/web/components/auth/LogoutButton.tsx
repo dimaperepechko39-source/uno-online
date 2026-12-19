@@ -1,18 +1,17 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth-client';
 
-export function LogoutButton({ locale, label }: { locale: string; label: string }) {
-  const router = useRouter();
+/** Signs out here and of the shared web.if.ua account, so every game signs out. */
+export function LogoutButton({ locale, label, ssoUrl }: { locale: string; label: string; ssoUrl: string }) {
   return (
     <button
       type="button"
       className="link-button"
       onClick={async () => {
         await authClient.signOut();
-        router.push(`/${locale}`);
-        router.refresh();
+        const back = `${window.location.origin}/${locale}`;
+        window.location.href = `${ssoUrl}/api/sso/logout?redirect_uri=${encodeURIComponent(back)}`;
       }}
     >
       {label}

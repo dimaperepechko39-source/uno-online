@@ -13,5 +13,5 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const locale = getLocale((await params).locale);
   const m = getMessages(locale);
   const page = m.pages.terms;
-  return <ContentPage pageKey="terms" locale={locale} title={page.title} sections={page.sections} note={m.pages.draft} />;
+  return <ContentPage pageKey="terms" locale={locale} title={page.title} sections={page.sections} lead={page.description} layout="doc" note={m.pages.draft} />;
 }

@@ -1,9 +1,11 @@
+import { BrandLogo } from '@/components/BrandLogo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd, SeoText } from '@/components/content/ContentPage';
 import { Avatar } from '@/components/Avatar';
 import { AutoRefresh, CreateRoomForm, JoinRoomForm } from '@/components/room/HomeActions';
 import { RecentGames, StatsBlock } from '@/components/StatsBlock';
+import { ChatBox } from '@/components/ChatBox';
 import { CardBack, UnoCard } from '@/components/UnoCard';
 import { format, getLocale, getMessages, type Locale, type Messages } from '@/lib/i18n';
 import { BASE_URL } from '@/lib/server/env';
@@ -86,6 +88,8 @@ async function Dashboard({ locale, m, user }: { locale: Locale; m: Messages; use
         </div>
       </div>
 
+      <ChatBox m={m} locale={locale} meId={user.id} />
+
       <section className="panel">
         <h2>{m.room.yourStats}</h2>
         <StatsBlock m={m} stats={stats} />
@@ -148,8 +152,8 @@ function Landing({
         {h1 ? (
           <h1>{h1}</h1>
         ) : (
-          <h1>
-            <span className="logo-uno big">UNO</span> Online
+          <h1 aria-label="UNO Online">
+            <BrandLogo big />
           </h1>
         )}
         <p className="tagline">{m.home.tagline}</p>

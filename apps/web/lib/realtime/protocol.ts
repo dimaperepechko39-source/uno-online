@@ -58,7 +58,11 @@ export type RoomError =
   | 'RATE_LIMITED'
   | 'MAINTENANCE'
   | 'ROOM_TYPE_DISABLED'
-  | 'GAME_ERROR';
+  | 'GAME_ERROR'
+  | 'TWITCH_NOT_LINKED'
+  | 'TWITCH_SCOPE'
+  | 'TWITCH_FAILED'
+  | 'TWITCH_WAIT';
 
 export interface CreateRoomInput {
   name: string;
@@ -73,7 +77,21 @@ export interface ClientToServer {
   'room:ready': (ready: boolean) => void;
   'room:kick': (userId: string) => void;
   'room:start': (ack: (r: Ack) => void) => void;
+  /** Posts an invite to this room in the owner's own Twitch chat. */
+  'room:twitchInvite': (locale: string, ack: (r: Ack) => void) => void;
   'game:action': (input: { action: ClientAction; seq: number }, ack: (r: Ack) => void) => void;
+  /** General chat on the home page. */
+  'chat:join': (ack: (r: { messages: ChatMessage[]; canModerate: boolean }) => void) => void;
+  'chat:send': (text: string, ack: (r: Ack) => void) => void;
+  'chat:delete': (id: number) => void;
+  /** The demo vs bots runs in the browser; it reports its table for the player's own OBS overlay. */
+  'demo:update': (input: DemoUpdate | null) => void;
+}
+
+/** Demo table for the OBS overlay: the human player's view, cards already hidden. */
+export interface DemoUpdate {
+  snapshot: Omit<GameSnapshot, 'serverNow' | 'deadline'> & { msLeft: number | null };
+  events: GameEvent[];
 }
 
 export interface ServerToClient {
@@ -81,12 +99,34 @@ export interface ServerToClient {
   'room:kicked': () => void;
   'game:state': (game: GameSnapshot | null) => void;
   'game:events': (events: GameEvent[]) => void;
+  'chat:message': (message: ChatMessage) => void;
+  'chat:deleted': (id: number) => void;
+  /** Players with the home page open (unique accounts). */
+  'chat:online': (count: number) => void;
 }
+
+export interface ChatMessage {
+  id: number;
+  userId: string;
+  nickname: string;
+  image: string | null;
+  role: 'user' | 'moderator' | 'admin';
+  rating: number;
+  /** The author linked a Twitch account. */
+  twitch: boolean;
+  text: string;
+  at: number;
+  deleted: boolean;
+}
+
+export const CHAT_MAX_LENGTH = 300;
 
 /** The OBS overlay: same table, never the owner's cards. */
 export interface OverlayToServer {}
 
 export interface ServerToOverlay {
   'overlay:state': (game: GameSnapshot | null) => void;
+  /** The room the streamer sits in (lobby with its code), or null. */
+  'overlay:room': (room: RoomSnapshot | null) => void;
   'game:events': (events: GameEvent[]) => void;
 }
