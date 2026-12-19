@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { enableNotifications, useGameFeedback } from './feedback';
+import { FullscreenButton } from './FullscreenButton';
 import { COLORS, type Card, type Color, type Direction, type GameEvent, type Phase } from '@uno/engine';
 import type { ClientAction } from '@/lib/realtime/protocol';
 import { cardName } from '@/lib/cardName';
@@ -273,8 +274,15 @@ export function GameTable({
     : Array.from({ length: me?.cardCount ?? 0 }, (_, i) => ({ key: `back-${i}`, card: null }));
 
   return (
-    <div className={`demo${overlay ? ' overlay-mode' : ''}`}>
-      {toolbar && <div className="demo-toolbar">{toolbar}</div>}
+    <div className={`demo fs-root${overlay ? ' overlay-mode' : ''}`}>
+      {overlay ? (
+        toolbar && <div className="demo-toolbar">{toolbar}</div>
+      ) : (
+        <div className="demo-toolbar">
+          {toolbar}
+          <FullscreenButton m={m} />
+        </div>
+      )}
       {askNotify && (
         <button
           type="button"

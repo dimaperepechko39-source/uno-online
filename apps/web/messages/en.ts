@@ -32,6 +32,8 @@ const en: typeof uk = {
     notifyTitle: 'Your turn!',
     notifyBody: 'UNO Online: the others are waiting for your move.',
     notifyEnable: 'Notify me when it is my turn',
+    fullscreen: 'Full screen',
+    fullscreenExit: 'Exit full screen',
     youInLog: 'Player (you)',
     you: 'You',
     bot: 'Bot {n}',
