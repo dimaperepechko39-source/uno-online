@@ -11,6 +11,9 @@ type FsDocument = Document & {
 };
 type FsElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
 
+/** How far the table may be enlarged on a big screen. */
+const MAX_ZOOM = 2;
+
 function fullscreenElement(): Element | null {
   const d = document as FsDocument;
   return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
@@ -32,6 +35,52 @@ export function FullscreenButton({ m }: { m: Messages }) {
   const [on, setOn] = useState(false);
 
   const root = () => button.current?.closest<FsElement>('.fs-root') ?? null;
+
+  // On a big screen the table is drawn for a page, so it would sit small at the top.
+  // Enlarge it (CSS zoom) as far as it still fits the screen, and refit when it changes.
+  useEffect(() => {
+    const el = root();
+    if (!el) return;
+    if (!on) {
+      el.style.removeProperty('zoom');
+      return;
+    }
+    let lastFit = 0;
+    let frame = 0;
+    const fits = () => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+    const fit = () => {
+      let lo = 1;
+      let hi = MAX_ZOOM;
+      el.style.zoom = String(hi);
+      if (!fits()) {
+        for (let i = 0; i < 7; i++) {
+          const mid = (lo + hi) / 2;
+          el.style.zoom = String(mid);
+          if (fits()) lo = mid;
+          else hi = mid;
+        }
+        el.style.zoom = String(Math.floor(lo * 100) / 100);
+      }
+      lastFit = performance.now();
+    };
+    const schedule = (fromContent: boolean) => {
+      // Our own zoom change resizes the children too: ignore that echo.
+      if (fromContent && performance.now() - lastFit < 400) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    schedule(false);
+    const onResize = () => schedule(false);
+    window.addEventListener('resize', onResize);
+    const ro = new ResizeObserver(() => schedule(true));
+    for (const child of Array.from(el.children)) ro.observe(child);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', onResize);
+      ro.disconnect();
+      el.style.removeProperty('zoom');
+    };
+  }, [on]);
 
   useEffect(() => {
     const sync = () => {
